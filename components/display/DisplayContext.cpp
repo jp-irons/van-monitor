@@ -326,7 +326,7 @@ void DisplayContext::initLvgl() {
     disp_cfg.vres                = static_cast<uint32_t>(theme::LCD_H);
     disp_cfg.monochrome          = false;
     disp_cfg.rotation.swap_xy    = false;
-    disp_cfg.rotation.mirror_x   = false;
+    disp_cfg.rotation.mirror_x   = LCD_MIRROR_X;  // esp_lvgl_port re-applies this to the panel, overriding initLcd()
     disp_cfg.rotation.mirror_y   = false;
     disp_cfg.flags.buff_dma      = true;   // allocate from DMA-capable internal SRAM
     disp_cfg.flags.buff_spiram   = false;  // PSRAM not DMA-accessible via SPI master
