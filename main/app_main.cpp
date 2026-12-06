@@ -40,6 +40,10 @@ extern "C" void app_main(void) {
     //
     framework::FrameworkContext fw{};
 
+    // Required since framework v0.2.20: no default, must be set before start().
+    // MinModem balances power draw (van battery) against responsiveness.
+    fw.setWifiPowerSaveMode(wifi_manager::WiFiPowerSaveMode::MinModem);
+
     app::ApplicationContext ctx{fw};
     ctx.start();
     log.info("System initialised");
