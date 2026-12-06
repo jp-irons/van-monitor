@@ -20,36 +20,16 @@ Pins for each live in `components/board/Board.hpp`.
   ESP32-Touch-LCD-3.5, which uses an original ESP32 and a different pinout.
 - Schematics for both are in `docs/`.
 
-### Building for each board
-
-```bash
-# ESP32-S3-Touch-LCD-2 — uses the committed sdkconfig
-idf.py build
-
-# ESP32-S3-Touch-LCD-3.5 — uses sdkconfig.lcd35, in its own build directory
-idf.py -B build-lcd35 -DBOARD=lcd35 build
-idf.py -B build-lcd35 -DBOARD=lcd35 -p /dev/ttyACM0 flash monitor
-```
-
-`sdkconfig.lcd35` is the LCD-2 `sdkconfig` with the board choice and three extra
-fonts switched on (`sdkconfig.defaults.lcd35`). Keep the two in step when changing
-shared settings. Screen layouts are written against 240 × 320 and scaled to the
-panel by the `SX`/`SY`/`SU` helpers and `FONT_xx()` in `Theme.hpp`.
-
-Releases carry `firmware-lcd20.bin` and `firmware-lcd35.bin`, and each build pulls its
-own file for OTA (`OtaPullConfig::firmwareFile`, framework v0.2.30+). `firmware.bin` is
-still published as a copy of the LCD-2 build so devices on v0.1.4 or earlier can update.
-
 ## Features
 
 ### Implemented
 
 - **Internal temperature** — ESP32-S3 internal sensor exposed at `GET /app/api/temperature` → `{"celsius": 42.5}`
 - **Embedded web UI** — served from LittleFS; root `/` redirects to `/app/ui/`
-- **Touch display UI** — LVGL dark-theme UI on ST7789T3; three pages: Dashboard, Calibrate, System
+- **Touch display UI** — LVGL dark-theme UI; three pages: Dashboard, Calibrate, System. Same layout on both boards, scaled to the panel
   - Frame buffers in PSRAM; DMA buffers in internal SRAM
   - Auto-dims after 30 s inactivity; brightens on touch
-- **Tilt / level display** — 96 × 96 crosshair widget on the Dashboard shows van pitch and roll in real time
+- **Tilt / level display** — crosshair widget on the Dashboard shows van pitch and roll in real time
   - Dot colour: green ≤ 1°, amber 1–3°, red > 3°; degree readouts below the widget
   - **Zero calibration** — hold the Zero button (1.5 s) on the Calibrate screen to store the current orientation as level; one press calibrates whichever axis the device is currently dominant on. Zero the device in two different orientations (e.g. portrait mount and flat) and it will work correctly in any installed orientation.
 - All framework features: Wi-Fi provisioning, mDNS, OTA with rollback, per-device TLS, NVS-backed network store
@@ -68,9 +48,16 @@ still published as a copy of the LCD-2 build so devices on v0.1.4 or earlier can
 ```
 CMakeLists.txt          Top-level ESP-IDF project
 partitions.csv          Flash partition table (source of truth)
-sdkconfig               Committed build configuration (source of truth)
+sdkconfig               Committed build configuration for the LCD-2 (source of truth)
+sdkconfig.lcd35         Committed build configuration for the LCD-3.5
 sdkconfig.defaults      Regeneration baseline
+sdkconfig.defaults.lcd35  LCD-3.5 overlay (board choice + extra fonts)
 version.txt             Semver string read by ESP-IDF into PROJECT_VER
+
+components/
+  board/Board.hpp       Per-board pins and hardware facts (selected by Kconfig)
+  display/              LVGL display stack: DisplayContext, Theme, screens, drivers
+docs/                   Board schematics
 
 framework/              Embedded-framework git submodule
   components/           Framework components (auth, OTA, Wi-Fi, HTTP, …)
@@ -116,31 +103,42 @@ git submodule update --init --recursive
 
 ### Build
 
-```sh
-idf.py build
-```
+| Board | Command | Output |
+|---|---|---|
+| ESP32-S3-Touch-LCD-2 (default) | `idf.py build` | `build/` |
+| ESP32-S3-Touch-LCD-3.5 | `idf.py -B build-lcd35 -DBOARD=lcd35 build` | `build-lcd35/` |
 
-The post-build step copies `build/my_app.bin` to `build/my_app-<version>.bin` automatically.
+Each board has its own build directory, so both can be built side by side. The
+post-build step copies `my_app.bin` to `my_app-<version>.bin` in that directory.
 
 ### Flash
 
 ```sh
-idf.py flash monitor
+# LCD-2
+idf.py -p /dev/ttyACM0 flash monitor
+
+# LCD-3.5
+idf.py -B build-lcd35 -DBOARD=lcd35 -p /dev/ttyACM0 flash monitor
 ```
+
+If both boards are plugged in, the second one is usually `/dev/ttyACM1`.
 
 ### OTA update
 
-Upload `build/my_app-<version>.bin` via the firmware page in the web UI, or:
+Devices pull updates from the latest GitHub release (see [Releasing](#releasing)), each
+fetching the file for its own board. To push a build by hand instead, upload the
+binary **for that board** via the firmware page in the web UI, or:
 
 ```sh
 curl -X POST https://<device>.local/framework/api/firmware/upload \
      -H "Content-Type: application/octet-stream" \
-     --data-binary @build/my_app-<version>.bin
+     --data-binary @build/my_app-<version>.bin        # LCD-2
+#    --data-binary @build-lcd35/my_app-<version>.bin  # LCD-3.5
 ```
 
-### Bump version
+Don't load the other board's firmware: its pins are wrong for this board, so the
+display and touch won't work and it may not boot cleanly. Reflash the right build over USB.
 
-Edit `version.txt`, then rebuild. The new version string is embedded in the binary and reflected in the OTA filename.
 
 ## API routes
 
@@ -157,3 +155,92 @@ Framework routes (provisioning, OTA, device info, etc.) are documented in [`fram
 3. Register it in `ApplicationContext::start()` with `fw_.addRoute(...)`.
 
 See `TemperatureHandler` as a reference.
+
+## Maintainers
+
+### Releasing
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a `v*` tag
+is pushed. The workflow checks the tag matches `version.txt`, builds both boards and
+publishes:
+
+| Asset | Contents | Pulled by |
+|---|---|---|
+| `firmware-lcd20.bin` | LCD-2 build | LCD-2 devices on v0.1.5 and later |
+| `firmware-lcd35.bin` | LCD-3.5 build | LCD-3.5 devices |
+| `firmware.bin` | Copy of the LCD-2 build | LCD-2 devices on v0.1.4 and earlier |
+| `version.txt` | Release version | All devices, to decide whether to update |
+
+`firmware.bin` keeps older LCD-2 units able to update: once they are on v0.1.5 or later
+they switch to `firmware-lcd20.bin`. It can be dropped from the workflow once no
+device is older than that.
+
+Steps:
+
+1. Build and flash both boards and check them on hardware.
+2. Bump `version.txt` (e.g. `0.1.5`), commit and push to `main`.
+3. Tag and push the tag:
+
+   ```sh
+   git tag -a v0.1.5 -m "<summary>"
+   git push origin v0.1.5
+   ```
+
+### How board selection works
+
+- **Kconfig** — `main/Kconfig.projbuild` defines the *Target board* choice
+  (`CONFIG_VAN_MONITOR_BOARD_LCD_2` / `CONFIG_VAN_MONITOR_BOARD_LCD_3_5`).
+- **CMake** — `-DBOARD=lcd35` in the top-level `CMakeLists.txt` switches the build to
+  `sdkconfig.lcd35` and layers `sdkconfig.defaults.lcd35` on top of `sdkconfig.defaults`.
+  No `BOARD`, or `BOARD=lcd2`, uses `sdkconfig`.
+- **Pins and hardware facts** — `components/board/Board.hpp`, one block per board: LCD and
+  I²C pins, panel resolution and mirroring, IMU mounting, water-sensor ADC channel and
+  the OTA asset name. Code reads these instead of hard-coding pins.
+- **Drivers** — `DisplayContext.cpp` picks the panel and touch driver per board: ST7789 +
+  CST816D on the LCD-2; ST7796 (`espressif/esp_lcd_st7796`) + FT6336U + TCA9554 reset on
+  the LCD-3.5. The ST7796 component is always pulled in, so `dependencies.lock` is the
+  same for both builds.
+- **Layout** — screens are written against 240 × 320. `Theme.hpp` scales every coordinate
+  with `SX()` (horizontal), `SY()` (vertical) and `SU()` (square items), and maps
+  `FONT_10()`…`FONT_22()` to larger fonts on the LCD-3.5. On the LCD-2 these are the
+  identity, so its layout is unchanged. Use them for any new UI.
+
+### Keeping the two sdkconfigs in step
+
+`sdkconfig.lcd35` is `sdkconfig` with only the board choice and three fonts
+(Montserrat 18, 20 and 30) changed. After changing a shared setting in menuconfig for one
+board, make the same change for the other, then compare them:
+
+```sh
+diff <(grep -v '^#' sdkconfig) <(grep -v '^#' sdkconfig.lcd35)
+```
+
+Only the board and font lines should differ.
+
+### Board-specific gotchas
+
+- **LCD-2:** GPIO0 is both LCD and touch reset. The LCD driver pulses it; don't configure
+  it again in touch or other code.
+- **LCD-3.5:**
+  - LCD and touch reset are both on TCA9554 EXIO1, so I²C has to start before the panel.
+  - The panel needs `LCD_MIRROR_X`. Set it in `disp_cfg.rotation` as well, because
+    `esp_lvgl_port` re-applies rotation and mirroring to the panel when the display is added.
+  - The IMU is mounted rotated 180°, so raw X and Y are negated (`IMU_ROTATED_180`).
+  - The water sensor is on ADC2, which Wi-Fi shares, so reads can time out and are retried.
+  - GPIO0 is the BOOT button.
+
+### Updating the framework submodule
+
+The framework is pinned to a release tag. OTA per-board assets need v0.2.30 or later.
+
+```sh
+cd framework
+git fetch --tags
+git checkout v0.2.30
+cd ..
+git add framework
+git commit -m "Bump framework to v0.2.30"
+```
+
+Framework release steps are in
+[`framework/docs/maintainer-guide.md`](framework/docs/maintainer-guide.md).
