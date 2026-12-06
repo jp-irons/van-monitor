@@ -83,8 +83,8 @@ void DashboardScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_border_width(waterAlarmRow_, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(waterAlarmRow_, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(waterAlarmRow_, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(waterAlarmRow_, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_clear_flag(waterAlarmRow_, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_scrollable(waterAlarmRow_, false);
+    lv_obj_set_clickable(waterAlarmRow_, false);
 
     // Percentage label — left side of value row (extra gap below title)
     waterPct_ = lv_label_create(screen_);
@@ -125,7 +125,7 @@ void DashboardScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_border_width(levelContainer_, 1, LV_PART_MAIN);
     lv_obj_set_style_radius(levelContainer_, 4, LV_PART_MAIN);
     lv_obj_set_style_pad_all(levelContainer_, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(levelContainer_, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(levelContainer_, false);
 
     // Horizontal crosshair line
     lv_obj_t* lineH = lv_obj_create(levelContainer_);
@@ -134,7 +134,7 @@ void DashboardScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_bg_opa(lineH, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_width(lineH, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(lineH, 0, LV_PART_MAIN);
-    lv_obj_add_flag(lineH, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    lv_obj_set_ignore_layout(lineH, true);
     lv_obj_set_pos(lineH, 0, LEVEL_SIZE / 2);
 
     // Vertical crosshair line
@@ -144,7 +144,7 @@ void DashboardScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_bg_opa(lineV, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_width(lineV, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(lineV, 0, LV_PART_MAIN);
-    lv_obj_add_flag(lineV, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    lv_obj_set_ignore_layout(lineV, true);
     lv_obj_set_pos(lineV, LEVEL_SIZE / 2, 0);
 
     // Dot — circular, starts at centre
@@ -154,7 +154,7 @@ void DashboardScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_bg_color(levelDot_, GREEN(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(levelDot_, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_width(levelDot_, 0, LV_PART_MAIN);
-    lv_obj_add_flag(levelDot_, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    lv_obj_set_ignore_layout(levelDot_, true);
     lv_obj_set_pos(levelDot_, LEVEL_SIZE / 2 - DOT_R, LEVEL_SIZE / 2 - DOT_R);
 
     // X-axis degree label — below container, centred on widget midpoint.
@@ -186,8 +186,8 @@ void DashboardScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_border_width(battAlarmRow_, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(battAlarmRow_, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(battAlarmRow_, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(battAlarmRow_, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_clear_flag(battAlarmRow_, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_scrollable(battAlarmRow_, false);
+    lv_obj_set_clickable(battAlarmRow_, false);
 
     // Section title — shares the degree-label row below the level widget.
     // Created after alarm band so it z-orders above it.
@@ -405,8 +405,8 @@ lv_obj_t* DashboardScreen::makeNavButton(lv_obj_t* parent, DisplayContext* ctx) 
     lv_obj_set_style_border_side(btn, LV_BORDER_SIDE_TOP, LV_PART_MAIN);
     lv_obj_set_style_radius(btn, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(btn, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(btn, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_scrollable(btn, false);
+    lv_obj_set_clickable(btn, true);
     lv_obj_add_event_cb(btn, navCb, LV_EVENT_CLICKED, ctx);
 
     lv_obj_t* lbl = lv_label_create(btn);

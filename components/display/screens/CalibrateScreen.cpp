@@ -105,7 +105,7 @@ static lv_obj_t* makeCalRow(lv_obj_t* parent, int y,
     lv_obj_set_style_border_width(row, 1, LV_PART_MAIN);
     lv_obj_set_style_radius(row, 6, LV_PART_MAIN);
     lv_obj_set_style_pad_all(row, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(row, false);
 
     // Value label — left-aligned, vertically centred, constrained so it
     // cannot overflow into the button area.
@@ -127,8 +127,8 @@ static lv_obj_t* makeCalRow(lv_obj_t* parent, int y,
     lv_obj_set_style_border_width(btn, 1, LV_PART_MAIN);
     lv_obj_set_style_radius(btn, 6, LV_PART_MAIN);
     lv_obj_set_style_pad_all(btn, 0, LV_PART_MAIN);
-    lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_clear_flag(btn, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(btn, true);
+    lv_obj_set_scrollable(btn, false);
 
     lv_obj_t* lbl = lv_label_create(btn);
     lv_label_set_text(lbl, btnLabel);
@@ -164,7 +164,7 @@ void CalibrateScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_border_width(header, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(header, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(header, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(header, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(header, false);
 
     lv_obj_t* headerTitle = lv_label_create(header);
     lv_label_set_text(headerTitle, "CALIBRATE");
@@ -182,7 +182,7 @@ void CalibrateScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_border_width(capRow, 1, LV_PART_MAIN);
     lv_obj_set_style_radius(capRow, 6, LV_PART_MAIN);
     lv_obj_set_style_pad_all(capRow, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(capRow, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(capRow, false);
 
     lv_obj_t* capKey = lv_label_create(capRow);
     lv_label_set_text(capKey, "Tank capacity");
@@ -199,7 +199,7 @@ void CalibrateScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_border_width(btnMinus, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(btnMinus, 4, LV_PART_MAIN);
     lv_obj_set_style_pad_all(btnMinus, 0, LV_PART_MAIN);
-    lv_obj_add_flag(btnMinus, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(btnMinus, true);
     lv_obj_add_event_cb(btnMinus, onCapMinus, LV_EVENT_CLICKED, this);
     lv_obj_t* minusLbl = lv_label_create(btnMinus);
     lv_label_set_text(minusLbl, "-");
@@ -223,7 +223,7 @@ void CalibrateScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_border_width(btnPlus, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(btnPlus, 4, LV_PART_MAIN);
     lv_obj_set_style_pad_all(btnPlus, 0, LV_PART_MAIN);
-    lv_obj_add_flag(btnPlus, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(btnPlus, true);
     lv_obj_add_event_cb(btnPlus, onCapPlus, LV_EVENT_CLICKED, this);
     lv_obj_t* plusLbl = lv_label_create(btnPlus);
     lv_label_set_text(plusLbl, "+");
@@ -254,7 +254,7 @@ void CalibrateScreen::create(DisplayContext* ctx) {
         lv_obj_set_style_border_width(wp, 1, LV_PART_MAIN);
         lv_obj_set_style_radius(wp, 6, LV_PART_MAIN);
         lv_obj_set_style_pad_all(wp, 0, LV_PART_MAIN);
-        lv_obj_clear_flag(wp, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_scrollable(wp, false);
 
         // ── Empty button (right) + value label (left) ─────────────────────
         btnEmpty_ = lv_obj_create(wp);
@@ -266,8 +266,8 @@ void CalibrateScreen::create(DisplayContext* ctx) {
         lv_obj_set_style_border_width(btnEmpty_, 1, LV_PART_MAIN);
         lv_obj_set_style_radius(btnEmpty_, 6, LV_PART_MAIN);
         lv_obj_set_style_pad_all(btnEmpty_, 0, LV_PART_MAIN);
-        lv_obj_add_flag(btnEmpty_, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_clear_flag(btnEmpty_, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_clickable(btnEmpty_, true);
+        lv_obj_set_scrollable(btnEmpty_, false);
         {
             lv_obj_t* lbl = lv_label_create(btnEmpty_);
             lv_label_set_text(lbl, "Empty");
@@ -300,8 +300,8 @@ void CalibrateScreen::create(DisplayContext* ctx) {
         lv_obj_set_style_border_width(btnFull_, 1, LV_PART_MAIN);
         lv_obj_set_style_radius(btnFull_, 6, LV_PART_MAIN);
         lv_obj_set_style_pad_all(btnFull_, 0, LV_PART_MAIN);
-        lv_obj_add_flag(btnFull_, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_clear_flag(btnFull_, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_clickable(btnFull_, true);
+        lv_obj_set_scrollable(btnFull_, false);
         {
             lv_obj_t* lbl = lv_label_create(btnFull_);
             lv_label_set_text(lbl, "Full");
@@ -364,8 +364,8 @@ void CalibrateScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_border_side(nav, LV_BORDER_SIDE_TOP, LV_PART_MAIN);
     lv_obj_set_style_radius(nav, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(nav, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(nav, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(nav, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_scrollable(nav, false);
+    lv_obj_set_clickable(nav, true);
     lv_obj_add_event_cb(nav, navCb, LV_EVENT_CLICKED, ctx);
 
     lv_obj_t* navLbl = lv_label_create(nav);

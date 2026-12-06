@@ -37,7 +37,7 @@ void SystemScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_border_width(header, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(header, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(header, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(header, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(header, false);
 
     lv_obj_t* title = lv_label_create(header);
     lv_label_set_text(title, "SYSTEM");
@@ -132,8 +132,8 @@ void SystemScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_border_side(nav, LV_BORDER_SIDE_TOP, LV_PART_MAIN);
     lv_obj_set_style_radius(nav, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(nav, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(nav, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(nav, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_scrollable(nav, false);
+    lv_obj_set_clickable(nav, true);
     lv_obj_add_event_cb(nav, navCb, LV_EVENT_CLICKED, ctx);
 
     lv_obj_t* navLbl = lv_label_create(nav);
@@ -208,7 +208,7 @@ lv_obj_t* SystemScreen::makeRow(lv_obj_t* parent, int yPos,
     lv_obj_set_style_border_width(row, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(row, 6, LV_PART_MAIN);
     lv_obj_set_style_pad_all(row, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(row, false);
 
     lv_obj_t* keyLbl = lv_label_create(row);
     lv_label_set_text(keyLbl, key);
@@ -232,7 +232,7 @@ lv_obj_t* SystemScreen::makeBadge(lv_obj_t* parent, bool ok) {
     lv_obj_set_style_border_width(badge, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(badge, 3, LV_PART_MAIN);
     lv_obj_set_style_pad_all(badge, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(badge, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(badge, false);
 
     lv_obj_t* lbl = lv_label_create(badge);
     lv_label_set_text(lbl, ok ? "OK" : "ERR");
