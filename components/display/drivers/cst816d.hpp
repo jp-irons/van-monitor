@@ -36,12 +36,14 @@ struct TouchPoint {
 /**
  * Initialise the CST816D.
  *
- * Performs a hard reset via @p rst_gpio, then registers the device on the
+ * Performs a hard reset via @p rst_gpio (skipped if GPIO_NUM_NC), then
+ * registers the device on the
  * supplied I2C master bus.  The internal device handle is stored in a module-
  * level static so cst816d_read() can be called without arguments.
  *
  * @param bus       Existing I2C master bus handle (already initialised).
- * @param rst_gpio  RST pin number (GPIO 16 on Waveshare ESP32-S3 2-inch Touch LCD).
+ * @param rst_gpio  RST pin number, or GPIO_NUM_NC to skip the reset pulse when
+ *                  the line is shared with (and already reset by) the LCD.
  * @param int_gpio  INT pin number (GPIO 17) — configured as input, not used
  *                  for interrupts in this driver (polling mode).
  */

@@ -33,19 +33,22 @@ esp_err_t cst816d_init(i2c_master_bus_handle_t bus,
 {
     ESP_LOGI(TAG, "Initialising CST816D (RST=GPIO%d, INT=GPIO%d)", rst_gpio, int_gpio);
 
-    // ── Hard reset ────────────────────────────────────────────────────────
-    gpio_config_t rst_cfg = {
-        .pin_bit_mask = (1ULL << rst_gpio),
-        .mode         = GPIO_MODE_OUTPUT,
-        .pull_up_en   = GPIO_PULLUP_DISABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type    = GPIO_INTR_DISABLE,
-    };
-    gpio_config(&rst_cfg);
-    gpio_set_level(rst_gpio, 0);
-    vTaskDelay(pdMS_TO_TICKS(10));
-    gpio_set_level(rst_gpio, 1);
-    vTaskDelay(pdMS_TO_TICKS(50));  // datasheet: 50 ms after reset before first I2C access
+    // ── Hard reset (skipped when rst_gpio is GPIO_NUM_NC, e.g. when the
+    //    reset line is shared and has already been pulsed by the LCD driver)
+    if (rst_gpio >= 0) {
+        gpio_config_t rst_cfg = {
+            .pin_bit_mask = (1ULL << rst_gpio),
+            .mode         = GPIO_MODE_OUTPUT,
+            .pull_up_en   = GPIO_PULLUP_DISABLE,
+            .pull_down_en = GPIO_PULLDOWN_DISABLE,
+            .intr_type    = GPIO_INTR_DISABLE,
+        };
+        gpio_config(&rst_cfg);
+        gpio_set_level(rst_gpio, 0);
+        vTaskDelay(pdMS_TO_TICKS(10));
+        gpio_set_level(rst_gpio, 1);
+        vTaskDelay(pdMS_TO_TICKS(50));  // datasheet: 50 ms after reset before first I2C access
+    }
 
     // ── INT pin — falling-edge interrupt, flag consumed by cst816d_read() ─
     if (int_gpio >= 0) {

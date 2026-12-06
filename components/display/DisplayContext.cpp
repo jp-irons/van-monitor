@@ -253,7 +253,13 @@ void DisplayContext::initI2c() {
 
 void DisplayContext::initTouch() {
     log.debug("Touch init (CST816D)");
-    ESP_ERROR_CHECK(cst816d_init(i2cBus_, TP_RST, TP_INT));
+    // TP_RST is the same line as LCD_RST (GPIO0). esp_lcd_panel_reset() in
+    // initLcd() has already pulsed it, resetting the CST816D too, and well over
+    // the 50 ms settle time has passed. Pulsing it again here would re-reset
+    // the already-initialised ST7789, and configuring GPIO0 a second time
+    // triggers a 'gpio: conflict found for GPIO[0]' warning, so skip it.
+    static_assert(TP_RST == LCD_RST, "touch reset assumed shared with LCD reset");
+    ESP_ERROR_CHECK(cst816d_init(i2cBus_, GPIO_NUM_NC, TP_INT));
 }
 
 // ── LVGL init ─────────────────────────────────────────────────────────────────
