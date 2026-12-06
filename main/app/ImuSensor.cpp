@@ -1,4 +1,5 @@
 #include "ImuSensor.hpp"
+#include "Board.hpp"
 
 #include "logger/Logger.hpp"
 #include "nvs.h"
@@ -153,6 +154,11 @@ void ImuSensor::poll(display::LevelData& out) {
     float ax = toInt16(raw[0], raw[1]) / SENSITIVITY;
     float ay = toInt16(raw[2], raw[3]) / SENSITIVITY;
     float az = toInt16(raw[4], raw[5]) / SENSITIVITY;
+    if constexpr (board::IMU_ROTATED_180) {
+        // Chip turned 180° about Z relative to the LCD-2 reference frame.
+        ax = -ax;
+        ay = -ay;
+    }
 
     // ── Sliding-window moving average ─────────────────────────────────────
     sumX_ -= bufX_[avgIdx_];  bufX_[avgIdx_] = ax;  sumX_ += ax;

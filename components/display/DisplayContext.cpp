@@ -239,7 +239,7 @@ void DisplayContext::initLcd() {
     ESP_ERROR_CHECK(esp_lcd_panel_invert_color(panelHandle_, true));  // both panels need inversion
     ESP_ERROR_CHECK(esp_lcd_panel_set_gap(panelHandle_, 0, 0));
     ESP_ERROR_CHECK(esp_lcd_panel_swap_xy(panelHandle_, false));
-    ESP_ERROR_CHECK(esp_lcd_panel_mirror(panelHandle_, false, false));
+    ESP_ERROR_CHECK(esp_lcd_panel_mirror(panelHandle_, LCD_MIRROR_X, false));
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panelHandle_, true));
 }
 
