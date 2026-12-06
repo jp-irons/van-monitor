@@ -1,0 +1,8 @@
+# Overlay for the Waveshare ESP32-S3-Touch-LCD-3.5, applied on top of
+# sdkconfig.defaults when building with -DBOARD=lcd35 (see CMakeLists.txt).
+CONFIG_VAN_MONITOR_BOARD_LCD_3_5=y
+
+# Larger fonts used by the scaled-up 320x480 layout (Theme.hpp FONT_xx()).
+CONFIG_LV_FONT_MONTSERRAT_18=y
+CONFIG_LV_FONT_MONTSERRAT_20=y
+CONFIG_LV_FONT_MONTSERRAT_30=y

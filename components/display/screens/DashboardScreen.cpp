@@ -15,19 +15,19 @@ using namespace theme;
 
 // Water section — starts at top of screen (no header bar)
 static constexpr int WATER_Y    = 0;
-static constexpr int WATER_BAR_H = 8;
+static constexpr int WATER_BAR_H = SY(8);
 
 // Level widget
-static constexpr int LEVEL_Y        = 68;   // top of crosshair container
-static constexpr int LEVEL_SIZE     = 120;  // crosshair container width & height
-static constexpr int LEVEL_X        = 90;   // nudged right to leave room for Y-axis degree label
-static constexpr int LEVEL_LABEL_Y  = LEVEL_Y + LEVEL_SIZE + 8;  // 196 — row shared by BATTERY label + X-axis degree
-static constexpr int DOT_SIZE       = 12;
-static constexpr int DOT_R          = DOT_SIZE / 2;               // 6
+static constexpr int LEVEL_Y        = SY(68);   // top of crosshair container
+static constexpr int LEVEL_SIZE     = SU(120);  // crosshair container width & height
+static constexpr int LEVEL_X        = SX(90);   // nudged right to leave room for Y-axis degree label
+static constexpr int LEVEL_LABEL_Y  = LEVEL_Y + LEVEL_SIZE + SY(8);  // 196 on LCD-2 — row shared by BATTERY label + X-axis degree
+static constexpr int DOT_SIZE       = SU(12);
+static constexpr int DOT_R          = DOT_SIZE / 2;               // 6 on LCD-2
 static constexpr float MAX_DISP_DEG = 7.f;  // tilt at which dot reaches canvas edge
 
 // Battery section
-static constexpr int BATT_Y  = 214;
+static constexpr int BATT_Y  = SY(214);
 
 // ── Nav button callback ───────────────────────────────────────────────────────
 
@@ -50,35 +50,35 @@ void DashboardScreen::create(DisplayContext* ctx) {
     // ── Status dots — top-right, vertically centred on the WATER label row ──
     // (No header bar — dots share the WATER title row)
     dotWifi_ = lv_obj_create(screen_);
-    lv_obj_set_size(dotWifi_, 6, 6);
+    lv_obj_set_size(dotWifi_, SU(6), SU(6));
     lv_obj_set_style_radius(dotWifi_, LV_RADIUS_CIRCLE, LV_PART_MAIN);
     lv_obj_set_style_bg_color(dotWifi_, GREEN(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(dotWifi_, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_width(dotWifi_, 0, LV_PART_MAIN);
-    lv_obj_align(dotWifi_, LV_ALIGN_TOP_RIGHT, -22, 8);
+    lv_obj_align(dotWifi_, LV_ALIGN_TOP_RIGHT, -SX(22), SY(8));
 
     dotMqtt_ = lv_obj_create(screen_);
-    lv_obj_set_size(dotMqtt_, 6, 6);
+    lv_obj_set_size(dotMqtt_, SU(6), SU(6));
     lv_obj_set_style_radius(dotMqtt_, LV_RADIUS_CIRCLE, LV_PART_MAIN);
     lv_obj_set_style_bg_color(dotMqtt_, CYAN(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(dotMqtt_, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_width(dotMqtt_, 0, LV_PART_MAIN);
-    lv_obj_align(dotMqtt_, LV_ALIGN_TOP_RIGHT, -10, 8);
+    lv_obj_align(dotMqtt_, LV_ALIGN_TOP_RIGHT, -SX(10), SY(8));
 
     // ── Water section ─────────────────────────────────────────────────────
     // Title
     lv_obj_t* waterTitle = lv_label_create(screen_);
     lv_label_set_text(waterTitle, "WATER");
     lv_obj_set_style_text_color(waterTitle, TEXT_SEC(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(waterTitle, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_set_pos(waterTitle, 12, WATER_Y + 4);
+    lv_obj_set_style_text_font(waterTitle, FONT_14(), LV_PART_MAIN);
+    lv_obj_set_pos(waterTitle, SX(12), WATER_Y + SY(4));
 
     // Alarm background band — full-width, sits behind pct + litres labels.
     // Created before the labels so LVGL draws it underneath them.
     // Normally transparent; turns amber under alarm conditions.
     waterAlarmRow_ = lv_obj_create(screen_);
-    lv_obj_set_size(waterAlarmRow_, LCD_W, 32);
-    lv_obj_set_pos(waterAlarmRow_, 0, WATER_Y + 20);
+    lv_obj_set_size(waterAlarmRow_, LCD_W, SY(32));
+    lv_obj_set_pos(waterAlarmRow_, 0, WATER_Y + SY(20));
     lv_obj_set_style_bg_opa(waterAlarmRow_, OPA_NONE, LV_PART_MAIN);
     lv_obj_set_style_border_width(waterAlarmRow_, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(waterAlarmRow_, 0, LV_PART_MAIN);
@@ -90,28 +90,28 @@ void DashboardScreen::create(DisplayContext* ctx) {
     waterPct_ = lv_label_create(screen_);
     lv_label_set_text(waterPct_, "--%");
     lv_obj_set_style_text_color(waterPct_, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(waterPct_, &lv_font_montserrat_22, LV_PART_MAIN);
-    lv_obj_set_pos(waterPct_, 12, WATER_Y + 24);
+    lv_obj_set_style_text_font(waterPct_, FONT_22(), LV_PART_MAIN);
+    lv_obj_set_pos(waterPct_, SX(12), WATER_Y + SY(24));
 
     // Litres label — right-aligned on same row
     waterLitres_ = lv_label_create(screen_);
     lv_label_set_text(waterLitres_, "-- L");
     lv_obj_set_style_text_color(waterLitres_, CYAN(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(waterLitres_, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_align(waterLitres_, LV_ALIGN_TOP_RIGHT, -12, WATER_Y + 30);
+    lv_obj_set_style_text_font(waterLitres_, FONT_14(), LV_PART_MAIN);
+    lv_obj_align(waterLitres_, LV_ALIGN_TOP_RIGHT, -SX(12), WATER_Y + SY(30));
 
     // Bar
     waterBar_ = lv_bar_create(screen_);
-    lv_obj_set_size(waterBar_, LCD_W - 24, WATER_BAR_H);
-    lv_obj_set_pos(waterBar_, 12, WATER_Y + 54);
+    lv_obj_set_size(waterBar_, LCD_W - SX(24), WATER_BAR_H);
+    lv_obj_set_pos(waterBar_, SX(12), WATER_Y + SY(54));
     lv_bar_set_range(waterBar_, 0, 100);
     lv_bar_set_value(waterBar_, 0, LV_ANIM_OFF);
     lv_obj_set_style_bg_color(waterBar_, TRACK(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(waterBar_, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_bg_color(waterBar_, CYAN(), LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(waterBar_, OPA_FULL, LV_PART_INDICATOR);
-    lv_obj_set_style_radius(waterBar_, 4, LV_PART_MAIN);
-    lv_obj_set_style_radius(waterBar_, 4, LV_PART_INDICATOR);
+    lv_obj_set_style_radius(waterBar_, SU(4), LV_PART_MAIN);
+    lv_obj_set_style_radius(waterBar_, SU(4), LV_PART_INDICATOR);
     lv_obj_set_style_border_width(waterBar_, 0, LV_PART_MAIN);
 
     // ── Level widget ──────────────────────────────────────────────────────
@@ -123,7 +123,7 @@ void DashboardScreen::create(DisplayContext* ctx) {
     lv_obj_set_style_bg_opa(levelContainer_, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_color(levelContainer_, TEXT_MUT(), LV_PART_MAIN);
     lv_obj_set_style_border_width(levelContainer_, 1, LV_PART_MAIN);
-    lv_obj_set_style_radius(levelContainer_, 4, LV_PART_MAIN);
+    lv_obj_set_style_radius(levelContainer_, SU(4), LV_PART_MAIN);
     lv_obj_set_style_pad_all(levelContainer_, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(levelContainer_, false);
 
@@ -162,7 +162,7 @@ void DashboardScreen::create(DisplayContext* ctx) {
     levelLabelX_ = lv_label_create(screen_);
     lv_label_set_text(levelLabelX_, "0.0\xc2\xb0");  // UTF-8 degree symbol
     lv_obj_set_style_text_color(levelLabelX_, GREEN(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(levelLabelX_, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_style_text_font(levelLabelX_, FONT_16(), LV_PART_MAIN);
     lv_obj_set_pos(levelLabelX_, LEVEL_X, LEVEL_LABEL_Y);
     lv_obj_set_width(levelLabelX_, LEVEL_SIZE);
     lv_obj_set_style_text_align(levelLabelX_, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
@@ -172,16 +172,16 @@ void DashboardScreen::create(DisplayContext* ctx) {
     levelLabelY_ = lv_label_create(screen_);
     lv_label_set_text(levelLabelY_, "0.0\xc2\xb0");
     lv_obj_set_style_text_color(levelLabelY_, GREEN(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(levelLabelY_, &lv_font_montserrat_16, LV_PART_MAIN);
-    lv_obj_set_pos(levelLabelY_, 12, LEVEL_Y + LEVEL_SIZE / 2 - 8);
-    lv_obj_set_width(levelLabelY_, LEVEL_X - 16);
+    lv_obj_set_style_text_font(levelLabelY_, FONT_16(), LV_PART_MAIN);
+    lv_obj_set_pos(levelLabelY_, SX(12), LEVEL_Y + LEVEL_SIZE / 2 - SY(8));
+    lv_obj_set_width(levelLabelY_, LEVEL_X - SX(16));
     lv_obj_set_style_text_align(levelLabelY_, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
 
     // ── Battery section ───────────────────────────────────────────────────
     // Alarm background band — behind SOC + voltage row.
     battAlarmRow_ = lv_obj_create(screen_);
-    lv_obj_set_size(battAlarmRow_, LCD_W, 34);
-    lv_obj_set_pos(battAlarmRow_, 0, BATT_Y - 2);
+    lv_obj_set_size(battAlarmRow_, LCD_W, SY(34));
+    lv_obj_set_pos(battAlarmRow_, 0, BATT_Y - SY(2));
     lv_obj_set_style_bg_opa(battAlarmRow_, OPA_NONE, LV_PART_MAIN);
     lv_obj_set_style_border_width(battAlarmRow_, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(battAlarmRow_, 0, LV_PART_MAIN);
@@ -194,41 +194,41 @@ void DashboardScreen::create(DisplayContext* ctx) {
     battTitle_ = lv_label_create(screen_);
     lv_label_set_text(battTitle_, "BATTERY");
     lv_obj_set_style_text_color(battTitle_, TEXT_SEC(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(battTitle_, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_set_pos(battTitle_, 12, LEVEL_LABEL_Y);
+    lv_obj_set_style_text_font(battTitle_, FONT_14(), LV_PART_MAIN);
+    lv_obj_set_pos(battTitle_, SX(12), LEVEL_LABEL_Y);
 
     battSoc_ = lv_label_create(screen_);
     lv_label_set_text(battSoc_, "--%");
     lv_obj_set_style_text_color(battSoc_, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(battSoc_, &lv_font_montserrat_22, LV_PART_MAIN);
-    lv_obj_set_pos(battSoc_, 12, BATT_Y);
+    lv_obj_set_style_text_font(battSoc_, FONT_22(), LV_PART_MAIN);
+    lv_obj_set_pos(battSoc_, SX(12), BATT_Y);
 
     battVolts_ = lv_label_create(screen_);
     lv_label_set_text(battVolts_, "--.- V");
     lv_obj_set_style_text_color(battVolts_, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(battVolts_, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_align(battVolts_, LV_ALIGN_TOP_RIGHT, -12, BATT_Y + 5);
+    lv_obj_set_style_text_font(battVolts_, FONT_14(), LV_PART_MAIN);
+    lv_obj_align(battVolts_, LV_ALIGN_TOP_RIGHT, -SX(12), BATT_Y + SY(5));
 
     battBar_ = lv_bar_create(screen_);
-    lv_obj_set_size(battBar_, LCD_W - 24, 9);
-    lv_obj_set_pos(battBar_, 12, BATT_Y + 34);
+    lv_obj_set_size(battBar_, LCD_W - SX(24), SY(9));
+    lv_obj_set_pos(battBar_, SX(12), BATT_Y + SY(34));
     lv_bar_set_range(battBar_, 0, 100);
     lv_bar_set_value(battBar_, 0, LV_ANIM_OFF);
     lv_obj_set_style_bg_color(battBar_, TRACK(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(battBar_, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_bg_color(battBar_, GREEN(), LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(battBar_, OPA_FULL, LV_PART_INDICATOR);
-    lv_obj_set_style_radius(battBar_, 4, LV_PART_MAIN);
-    lv_obj_set_style_radius(battBar_, 4, LV_PART_INDICATOR);
+    lv_obj_set_style_radius(battBar_, SU(4), LV_PART_MAIN);
+    lv_obj_set_style_radius(battBar_, SU(4), LV_PART_INDICATOR);
     lv_obj_set_style_border_width(battBar_, 0, LV_PART_MAIN);
 
     // Solar / load / net stats row — below the bar
     battSolar_ = lv_label_create(screen_);
     lv_label_set_text(battSolar_, "");
     lv_obj_set_style_text_color(battSolar_, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(battSolar_, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_set_pos(battSolar_, 12, BATT_Y + 46);
-    lv_obj_set_width(battSolar_, LCD_W - 24);
+    lv_obj_set_style_text_font(battSolar_, FONT_14(), LV_PART_MAIN);
+    lv_obj_set_pos(battSolar_, SX(12), BATT_Y + SY(46));
+    lv_obj_set_width(battSolar_, LCD_W - SX(24));
     lv_label_set_long_mode(battSolar_, LV_LABEL_LONG_CLIP);
 
     // ── Nav button ────────────────────────────────────────────────────────
@@ -412,7 +412,7 @@ lv_obj_t* DashboardScreen::makeNavButton(lv_obj_t* parent, DisplayContext* ctx) 
     lv_obj_t* lbl = lv_label_create(btn);
     lv_label_set_text(lbl, "Tap to cycle pages  >");
     lv_obj_set_style_text_color(lbl, TEXT_SEC(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(lbl, &lv_font_montserrat_14, LV_PART_MAIN);
+    lv_obj_set_style_text_font(lbl, FONT_14(), LV_PART_MAIN);
     lv_obj_align(lbl, LV_ALIGN_CENTER, 0, 0);
 
     return btn;

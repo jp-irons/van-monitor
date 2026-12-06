@@ -2,6 +2,7 @@
 # ESP-IDF build artifacts
 # -----------------------------------------------------------------------------
 build/
+build-*/
 sdkconfig.old
 flasher_args.json
 partition_table/

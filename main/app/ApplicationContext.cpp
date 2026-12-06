@@ -1,4 +1,5 @@
 #include "ApplicationContext.hpp"
+#include "Board.hpp"
 
 #include "http_types/HttpTypes.hpp"
 #include "logger/Logger.hpp"
@@ -66,6 +67,9 @@ namespace app {
 	    //                      overrides this default after the first toggle.
 	    //                      Has no effect if checkIntervalS is 0 — no
 	    //                      background task runs to honour the setting.
+	    // firmwareFile       — Per-board release asset (firmware-lcd20.bin /
+	    //                      firmware-lcd35.bin), from components/board/Board.hpp,
+	    //                      so each board only ever pulls its own build.
 	    // uiSettable         — When true, the firmware UI exposes an enable/disable
 	    //                      toggle and the POST /firmware/autoUpdate API is
 	    //                      accepted; the user's choice survives reboots via NVS.
@@ -76,6 +80,7 @@ namespace app {
 	        .checkIntervalS    = 3600,
 	        .autoUpdateEnabled = false,
 	        .uiSettable        = true,
+	        .firmwareFile      = board::OTA_FIRMWARE_FILE,
 	    });
 
 	    // ── Device identity ───────────────────────────────────────────────────────

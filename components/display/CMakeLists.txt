@@ -5,9 +5,12 @@ idf_component_register(
         "screens/SystemScreen.cpp"
         "screens/CalibrateScreen.cpp"
         "drivers/cst816d.cpp"
+        "drivers/ft6336.cpp"
+        "drivers/tca9554.cpp"
     INCLUDE_DIRS
         "."
     REQUIRES
+        board
         driver
         esp_lcd
         esp_timer

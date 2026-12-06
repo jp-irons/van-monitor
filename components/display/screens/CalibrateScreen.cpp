@@ -18,19 +18,19 @@ using namespace theme;
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 
-static constexpr int CAP_Y          = HEADER_H + 8;                            //  36 — capacity row top
-static constexpr int WATER_DIV_Y    = CAP_Y + 36 + 8;                          //  80 — "WATER LEVEL" label
-static constexpr int WATER_PANEL_Y  = WATER_DIV_Y + 14;                        //  94 — combined water panel top
-static constexpr int WATER_PANEL_H  = 104;                                      //      (Empty row + Full row + voltage)
-static constexpr int TILT_DIV_Y     = WATER_PANEL_Y + WATER_PANEL_H + 8;       // 206 — "TILT" label
-static constexpr int FLAT_Y         = TILT_DIV_Y + 14;                         // 220 — Zero/Flat row top
+static constexpr int CAP_Y          = HEADER_H + SY(8);                            //  36 — capacity row top
+static constexpr int WATER_DIV_Y    = CAP_Y + SY(36) + SY(8);                          //  80 — "WATER LEVEL" label
+static constexpr int WATER_PANEL_Y  = WATER_DIV_Y + SY(14);                        //  94 — combined water panel top
+static constexpr int WATER_PANEL_H  = SY(104);                                      //      (Empty row + Full row + voltage)
+static constexpr int TILT_DIV_Y     = WATER_PANEL_Y + WATER_PANEL_H + SY(8);       // 206 — "TILT" label
+static constexpr int FLAT_Y         = TILT_DIV_Y + SY(14);                         // 220 — Zero/Flat row top
 
 // Derived: FLAT bottom = 220+40 = 260; NAV starts at 284 → 24 px gap
 
-static constexpr int ROW_W          = LCD_W - 16;                              // 224 — row container width
-static constexpr int ROW_H          = 40;
-static constexpr int BTN_W          = 76;
-static constexpr int BTN_H          = 28;
+static constexpr int ROW_W          = LCD_W - SX(16);                              // 224 — row container width
+static constexpr int ROW_H          = SY(40);
+static constexpr int BTN_W          = SX(76);
+static constexpr int BTN_H          = SY(28);
 
 // ── Construction ──────────────────────────────────────────────────────────────
 
@@ -72,8 +72,8 @@ static lv_obj_t* makeDivLabel(lv_obj_t* parent, int y, const char* text) {
     lv_obj_t* lbl = lv_label_create(parent);
     lv_label_set_text(lbl, text);
     lv_obj_set_style_text_color(lbl, TEXT_MUT(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(lbl, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_set_pos(lbl, 8, y);
+    lv_obj_set_style_text_font(lbl, FONT_14(), LV_PART_MAIN);
+    lv_obj_set_pos(lbl, SX(8), y);
     return lbl;
 }
 
@@ -98,12 +98,12 @@ static lv_obj_t* makeCalRow(lv_obj_t* parent, int y,
     // Row container
     lv_obj_t* row = lv_obj_create(parent);
     lv_obj_set_size(row, ROW_W, ROW_H);
-    lv_obj_set_pos(row, 8, y);
+    lv_obj_set_pos(row, SX(8), y);
     lv_obj_set_style_bg_color(row, SURFACE(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(row, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_color(row, BORDER(), LV_PART_MAIN);
     lv_obj_set_style_border_width(row, 1, LV_PART_MAIN);
-    lv_obj_set_style_radius(row, 6, LV_PART_MAIN);
+    lv_obj_set_style_radius(row, SU(6), LV_PART_MAIN);
     lv_obj_set_style_pad_all(row, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(row, false);
 
@@ -112,20 +112,20 @@ static lv_obj_t* makeCalRow(lv_obj_t* parent, int y,
     lv_obj_t* valLbl = lv_label_create(row);
     lv_label_set_text(valLbl, initValue);
     lv_obj_set_style_text_color(valLbl, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(valLbl, &lv_font_montserrat_16, LV_PART_MAIN);
-    lv_obj_set_width(valLbl, ROW_W - BTN_W - 22);   // stay left of button
-    lv_obj_align(valLbl, LV_ALIGN_LEFT_MID, 10, 0);
+    lv_obj_set_style_text_font(valLbl, FONT_16(), LV_PART_MAIN);
+    lv_obj_set_width(valLbl, ROW_W - BTN_W - SX(22));   // stay left of button
+    lv_obj_align(valLbl, LV_ALIGN_LEFT_MID, SX(10), 0);
     *valueOut = valLbl;
 
     // Action button (right-aligned)
     lv_obj_t* btn = lv_obj_create(row);
     lv_obj_set_size(btn, BTN_W, BTN_H);
-    lv_obj_align(btn, LV_ALIGN_RIGHT_MID, -6, 0);
+    lv_obj_align(btn, LV_ALIGN_RIGHT_MID, -SX(6), 0);
     lv_obj_set_style_bg_color(btn, btnBg, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(btn, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_color(btn, btnBdr, LV_PART_MAIN);
     lv_obj_set_style_border_width(btn, 1, LV_PART_MAIN);
-    lv_obj_set_style_radius(btn, 6, LV_PART_MAIN);
+    lv_obj_set_style_radius(btn, SU(6), LV_PART_MAIN);
     lv_obj_set_style_pad_all(btn, 0, LV_PART_MAIN);
     lv_obj_set_clickable(btn, true);
     lv_obj_set_scrollable(btn, false);
@@ -133,7 +133,7 @@ static lv_obj_t* makeCalRow(lv_obj_t* parent, int y,
     lv_obj_t* lbl = lv_label_create(btn);
     lv_label_set_text(lbl, btnLabel);
     lv_obj_set_style_text_color(lbl, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(lbl, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_style_text_font(lbl, FONT_16(), LV_PART_MAIN);
     lv_obj_align(lbl, LV_ALIGN_CENTER, 0, 0);
 
     return btn;
@@ -169,66 +169,66 @@ void CalibrateScreen::create(DisplayContext* ctx) {
     lv_obj_t* headerTitle = lv_label_create(header);
     lv_label_set_text(headerTitle, "CALIBRATE");
     lv_obj_set_style_text_color(headerTitle, TEXT_SEC(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(headerTitle, &lv_font_montserrat_12, LV_PART_MAIN);
-    lv_obj_align(headerTitle, LV_ALIGN_LEFT_MID, 10, 0);
+    lv_obj_set_style_text_font(headerTitle, FONT_12(), LV_PART_MAIN);
+    lv_obj_align(headerTitle, LV_ALIGN_LEFT_MID, SX(10), 0);
 
     // ── Tank capacity row ─────────────────────────────────────────────────
     lv_obj_t* capRow = lv_obj_create(screen_);
-    lv_obj_set_size(capRow, ROW_W, 36);
-    lv_obj_set_pos(capRow, 8, CAP_Y);
+    lv_obj_set_size(capRow, ROW_W, SY(36));
+    lv_obj_set_pos(capRow, SX(8), CAP_Y);
     lv_obj_set_style_bg_color(capRow, SURFACE(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(capRow, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_color(capRow, BORDER(), LV_PART_MAIN);
     lv_obj_set_style_border_width(capRow, 1, LV_PART_MAIN);
-    lv_obj_set_style_radius(capRow, 6, LV_PART_MAIN);
+    lv_obj_set_style_radius(capRow, SU(6), LV_PART_MAIN);
     lv_obj_set_style_pad_all(capRow, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(capRow, false);
 
     lv_obj_t* capKey = lv_label_create(capRow);
     lv_label_set_text(capKey, "Tank capacity");
     lv_obj_set_style_text_color(capKey, TEXT_SEC(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(capKey, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_align(capKey, LV_ALIGN_LEFT_MID, 10, 0);
+    lv_obj_set_style_text_font(capKey, FONT_14(), LV_PART_MAIN);
+    lv_obj_align(capKey, LV_ALIGN_LEFT_MID, SX(10), 0);
 
     // − button
     lv_obj_t* btnMinus = lv_obj_create(capRow);
-    lv_obj_set_size(btnMinus, 26, 26);
-    lv_obj_align(btnMinus, LV_ALIGN_RIGHT_MID, -62, 0);
+    lv_obj_set_size(btnMinus, SU(26), SU(26));
+    lv_obj_align(btnMinus, LV_ALIGN_RIGHT_MID, -SX(62), 0);
     lv_obj_set_style_bg_color(btnMinus, CONTROL(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(btnMinus, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_width(btnMinus, 0, LV_PART_MAIN);
-    lv_obj_set_style_radius(btnMinus, 4, LV_PART_MAIN);
+    lv_obj_set_style_radius(btnMinus, SU(4), LV_PART_MAIN);
     lv_obj_set_style_pad_all(btnMinus, 0, LV_PART_MAIN);
     lv_obj_set_clickable(btnMinus, true);
     lv_obj_add_event_cb(btnMinus, onCapMinus, LV_EVENT_CLICKED, this);
     lv_obj_t* minusLbl = lv_label_create(btnMinus);
     lv_label_set_text(minusLbl, "-");
     lv_obj_set_style_text_color(minusLbl, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(minusLbl, &lv_font_montserrat_14, LV_PART_MAIN);
+    lv_obj_set_style_text_font(minusLbl, FONT_14(), LV_PART_MAIN);
     lv_obj_align(minusLbl, LV_ALIGN_CENTER, 0, -1);
 
     // Capacity value label
     capLabel_ = lv_label_create(capRow);
     lv_obj_set_style_text_color(capLabel_, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(capLabel_, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_align(capLabel_, LV_ALIGN_RIGHT_MID, -30, 0);
+    lv_obj_set_style_text_font(capLabel_, FONT_14(), LV_PART_MAIN);
+    lv_obj_align(capLabel_, LV_ALIGN_RIGHT_MID, -SX(30), 0);
     refreshCapLabel();
 
     // + button
     lv_obj_t* btnPlus = lv_obj_create(capRow);
-    lv_obj_set_size(btnPlus, 26, 26);
-    lv_obj_align(btnPlus, LV_ALIGN_RIGHT_MID, -6, 0);
+    lv_obj_set_size(btnPlus, SU(26), SU(26));
+    lv_obj_align(btnPlus, LV_ALIGN_RIGHT_MID, -SX(6), 0);
     lv_obj_set_style_bg_color(btnPlus, CONTROL(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(btnPlus, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_width(btnPlus, 0, LV_PART_MAIN);
-    lv_obj_set_style_radius(btnPlus, 4, LV_PART_MAIN);
+    lv_obj_set_style_radius(btnPlus, SU(4), LV_PART_MAIN);
     lv_obj_set_style_pad_all(btnPlus, 0, LV_PART_MAIN);
     lv_obj_set_clickable(btnPlus, true);
     lv_obj_add_event_cb(btnPlus, onCapPlus, LV_EVENT_CLICKED, this);
     lv_obj_t* plusLbl = lv_label_create(btnPlus);
     lv_label_set_text(plusLbl, "+");
     lv_obj_set_style_text_color(plusLbl, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(plusLbl, &lv_font_montserrat_14, LV_PART_MAIN);
+    lv_obj_set_style_text_font(plusLbl, FONT_14(), LV_PART_MAIN);
     lv_obj_align(plusLbl, LV_ALIGN_CENTER, 0, -1);
 
     // ── Section dividers — hint once per section, plain hyphen ───────────
@@ -247,24 +247,24 @@ void CalibrateScreen::create(DisplayContext* ctx) {
     {
         lv_obj_t* wp = lv_obj_create(screen_);
         lv_obj_set_size(wp, ROW_W, WATER_PANEL_H);
-        lv_obj_set_pos(wp, 8, WATER_PANEL_Y);
+        lv_obj_set_pos(wp, SX(8), WATER_PANEL_Y);
         lv_obj_set_style_bg_color(wp, SURFACE(), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(wp, OPA_FULL, LV_PART_MAIN);
         lv_obj_set_style_border_color(wp, BORDER(), LV_PART_MAIN);
         lv_obj_set_style_border_width(wp, 1, LV_PART_MAIN);
-        lv_obj_set_style_radius(wp, 6, LV_PART_MAIN);
+        lv_obj_set_style_radius(wp, SU(6), LV_PART_MAIN);
         lv_obj_set_style_pad_all(wp, 0, LV_PART_MAIN);
         lv_obj_set_scrollable(wp, false);
 
         // ── Empty button (right) + value label (left) ─────────────────────
         btnEmpty_ = lv_obj_create(wp);
         lv_obj_set_size(btnEmpty_, BTN_W, BTN_H);
-        lv_obj_set_pos(btnEmpty_, ROW_W - BTN_W - 6, 5);
+        lv_obj_set_pos(btnEmpty_, ROW_W - BTN_W - SX(6), SY(5));
         lv_obj_set_style_bg_color(btnEmpty_, BLUE(), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(btnEmpty_, OPA_FULL, LV_PART_MAIN);
         lv_obj_set_style_border_color(btnEmpty_, BLUE_BDR(), LV_PART_MAIN);
         lv_obj_set_style_border_width(btnEmpty_, 1, LV_PART_MAIN);
-        lv_obj_set_style_radius(btnEmpty_, 6, LV_PART_MAIN);
+        lv_obj_set_style_radius(btnEmpty_, SU(6), LV_PART_MAIN);
         lv_obj_set_style_pad_all(btnEmpty_, 0, LV_PART_MAIN);
         lv_obj_set_clickable(btnEmpty_, true);
         lv_obj_set_scrollable(btnEmpty_, false);
@@ -272,19 +272,19 @@ void CalibrateScreen::create(DisplayContext* ctx) {
             lv_obj_t* lbl = lv_label_create(btnEmpty_);
             lv_label_set_text(lbl, "Empty");
             lv_obj_set_style_text_color(lbl, TEXT_PRI(), LV_PART_MAIN);
-            lv_obj_set_style_text_font(lbl, &lv_font_montserrat_16, LV_PART_MAIN);
+            lv_obj_set_style_text_font(lbl, FONT_16(), LV_PART_MAIN);
             lv_obj_align(lbl, LV_ALIGN_CENTER, 0, 0);
         }
 
         emptyValLbl_ = lv_label_create(wp);
         lv_obj_set_style_text_color(emptyValLbl_, TEXT_PRI(), LV_PART_MAIN);
-        lv_obj_set_style_text_font(emptyValLbl_, &lv_font_montserrat_16, LV_PART_MAIN);
-        lv_obj_set_pos(emptyValLbl_, 10, 12);
+        lv_obj_set_style_text_font(emptyValLbl_, FONT_16(), LV_PART_MAIN);
+        lv_obj_set_pos(emptyValLbl_, SX(10), SY(12));
 
         // ── Separator ─────────────────────────────────────────────────────
         lv_obj_t* sep1 = lv_obj_create(wp);
-        lv_obj_set_size(sep1, ROW_W - 12, 1);
-        lv_obj_set_pos(sep1, 6, 38);
+        lv_obj_set_size(sep1, ROW_W - SX(12), 1);
+        lv_obj_set_pos(sep1, SX(6), SY(38));
         lv_obj_set_style_bg_color(sep1, BORDER(), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(sep1, OPA_FULL, LV_PART_MAIN);
         lv_obj_set_style_border_width(sep1, 0, LV_PART_MAIN);
@@ -293,12 +293,12 @@ void CalibrateScreen::create(DisplayContext* ctx) {
         // ── Full button (right) + value label (left) ──────────────────────
         btnFull_ = lv_obj_create(wp);
         lv_obj_set_size(btnFull_, BTN_W, BTN_H);
-        lv_obj_set_pos(btnFull_, ROW_W - BTN_W - 6, 44);
+        lv_obj_set_pos(btnFull_, ROW_W - BTN_W - SX(6), SY(44));
         lv_obj_set_style_bg_color(btnFull_, DARK_GRN(), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(btnFull_, OPA_FULL, LV_PART_MAIN);
         lv_obj_set_style_border_color(btnFull_, GRN_BDR(), LV_PART_MAIN);
         lv_obj_set_style_border_width(btnFull_, 1, LV_PART_MAIN);
-        lv_obj_set_style_radius(btnFull_, 6, LV_PART_MAIN);
+        lv_obj_set_style_radius(btnFull_, SU(6), LV_PART_MAIN);
         lv_obj_set_style_pad_all(btnFull_, 0, LV_PART_MAIN);
         lv_obj_set_clickable(btnFull_, true);
         lv_obj_set_scrollable(btnFull_, false);
@@ -306,19 +306,19 @@ void CalibrateScreen::create(DisplayContext* ctx) {
             lv_obj_t* lbl = lv_label_create(btnFull_);
             lv_label_set_text(lbl, "Full");
             lv_obj_set_style_text_color(lbl, TEXT_PRI(), LV_PART_MAIN);
-            lv_obj_set_style_text_font(lbl, &lv_font_montserrat_16, LV_PART_MAIN);
+            lv_obj_set_style_text_font(lbl, FONT_16(), LV_PART_MAIN);
             lv_obj_align(lbl, LV_ALIGN_CENTER, 0, 0);
         }
 
         fullValLbl_ = lv_label_create(wp);
         lv_obj_set_style_text_color(fullValLbl_, TEXT_PRI(), LV_PART_MAIN);
-        lv_obj_set_style_text_font(fullValLbl_, &lv_font_montserrat_16, LV_PART_MAIN);
-        lv_obj_set_pos(fullValLbl_, 10, 51);
+        lv_obj_set_style_text_font(fullValLbl_, FONT_16(), LV_PART_MAIN);
+        lv_obj_set_pos(fullValLbl_, SX(10), SY(51));
 
         // ── Separator ─────────────────────────────────────────────────────
         lv_obj_t* sep2 = lv_obj_create(wp);
-        lv_obj_set_size(sep2, ROW_W - 12, 1);
-        lv_obj_set_pos(sep2, 6, 77);
+        lv_obj_set_size(sep2, ROW_W - SX(12), 1);
+        lv_obj_set_pos(sep2, SX(6), SY(77));
         lv_obj_set_style_bg_color(sep2, BORDER(), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(sep2, OPA_FULL, LV_PART_MAIN);
         lv_obj_set_style_border_width(sep2, 0, LV_PART_MAIN);
@@ -328,14 +328,14 @@ void CalibrateScreen::create(DisplayContext* ctx) {
         lv_obj_t* voltKey = lv_label_create(wp);
         lv_label_set_text(voltKey, "Voltage");
         lv_obj_set_style_text_color(voltKey, TEXT_MUT(), LV_PART_MAIN);
-        lv_obj_set_style_text_font(voltKey, &lv_font_montserrat_14, LV_PART_MAIN);
-        lv_obj_set_pos(voltKey, 10, 85);
+        lv_obj_set_style_text_font(voltKey, FONT_14(), LV_PART_MAIN);
+        lv_obj_set_pos(voltKey, SX(10), SY(85));
 
         rawVolts_ = lv_label_create(wp);
         lv_label_set_text(rawVolts_, "-");
         lv_obj_set_style_text_color(rawVolts_, TEXT_SEC(), LV_PART_MAIN);
-        lv_obj_set_style_text_font(rawVolts_, &lv_font_montserrat_14, LV_PART_MAIN);
-        lv_obj_align_to(rawVolts_, voltKey, LV_ALIGN_OUT_RIGHT_MID, 4, 0);
+        lv_obj_set_style_text_font(rawVolts_, FONT_14(), LV_PART_MAIN);
+        lv_obj_align_to(rawVolts_, voltKey, LV_ALIGN_OUT_RIGHT_MID, SX(4), 0);
     }
 
     // ── Zero (tilt) row ───────────────────────────────────────────────────
@@ -371,7 +371,7 @@ void CalibrateScreen::create(DisplayContext* ctx) {
     lv_obj_t* navLbl = lv_label_create(nav);
     lv_label_set_text(navLbl, "Tap to cycle pages  >");
     lv_obj_set_style_text_color(navLbl, TEXT_SEC(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(navLbl, &lv_font_montserrat_14, LV_PART_MAIN);
+    lv_obj_set_style_text_font(navLbl, FONT_14(), LV_PART_MAIN);
     lv_obj_align(navLbl, LV_ALIGN_CENTER, 0, 0);
 }
 

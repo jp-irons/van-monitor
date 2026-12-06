@@ -1,7 +1,22 @@
 menu "Van Monitor"
 
+choice VAN_MONITOR_BOARD
+    prompt "Target board"
+    default VAN_MONITOR_BOARD_LCD_2
+    help
+        Select the Waveshare board this firmware is built for. Pins, display
+        controller, touch controller and screen resolution follow from this
+        choice (see components/board/Board.hpp).
+
+    config VAN_MONITOR_BOARD_LCD_2
+        bool "ESP32-S3-Touch-LCD-2 (240x320, ST7789T3 + CST816D)"
+
+    config VAN_MONITOR_BOARD_LCD_3_5
+        bool "ESP32-S3-Touch-LCD-3.5 (320x480, ST7796S + FT6336U)"
+endchoice
+
 config VAN_MONITOR_DISPLAY_ENABLED
-    bool "Enable display (ST7789T3 + CST816D touch)"
+    bool "Enable display and touch"
     default y
     help
         Enable the physical display and touch controller stack.

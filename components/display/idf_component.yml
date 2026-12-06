@@ -2,3 +2,7 @@ dependencies:
   idf: ">=5.3"
   espressif/esp_lvgl_port: "^2.4.0"
   lvgl/lvgl: "~9.6.0"
+  # ST7796S panel driver for the ESP32-S3-Touch-LCD-3.5. Pulled in for every
+  # board so dependencies.lock stays the same whichever board is built; it is
+  # only linked in when CONFIG_VAN_MONITOR_BOARD_LCD_3_5 is set.
+  espressif/esp_lcd_st7796: "^1.5.0"

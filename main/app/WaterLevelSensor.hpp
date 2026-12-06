@@ -1,6 +1,7 @@
 #pragma once
 
 #include "DisplayContext.hpp"
+#include "Board.hpp"
 
 #include "esp_adc/adc_oneshot.h"
 #include "esp_adc/adc_cali.h"
@@ -52,11 +53,15 @@ public:
 
 private:
     // ── ADC configuration ─────────────────────────────────────────────────
-    static constexpr adc_unit_t    UNIT        = ADC_UNIT_1;
-    static constexpr adc_channel_t CHANNEL     = ADC_CHANNEL_9; // GPIO10
+    // Pin is per board (components/board/Board.hpp): GPIO10 / ADC1 on the
+    // LCD-2, IO17 / ADC2 on the LCD-3.5.
+    static constexpr adc_unit_t    UNIT        = board::WATER_ADC_UNIT;
+    static constexpr adc_channel_t CHANNEL     = board::WATER_ADC_CHANNEL;
     static constexpr adc_atten_t   ATTENUATION = ADC_ATTEN_DB_12;
     static constexpr int           SAMPLE_COUNT = 16;
     static constexpr int           DROP_EACH    = 4; // drop 4 low + 4 high
+    // ADC2 is shared with Wi-Fi; a read can time out while Wi-Fi holds it.
+    static constexpr int           READ_RETRIES = 5;
 
     // ── NVS calibration ───────────────────────────────────────────────────
     static constexpr const char* NVS_NS           = "water_cal";

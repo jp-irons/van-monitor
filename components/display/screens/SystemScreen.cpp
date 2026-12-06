@@ -8,10 +8,10 @@ namespace display {
 
 using namespace theme;
 
-static constexpr int ROW_H   = 34;   // height of each info row
-static constexpr int ROW_X   =  8;   // left margin
+static constexpr int ROW_H   = SY(34);   // height of each info row
+static constexpr int ROW_X   = SX(8);   // left margin
 static constexpr int ROW_W   = LCD_W - ROW_X * 2;
-static constexpr int FIRST_Y = HEADER_H + 6;  // top of first row
+static constexpr int FIRST_Y = HEADER_H + SY(6);  // top of first row
 
 static void navCb(lv_event_t* e) {
     auto* ctx = static_cast<DisplayContext*>(lv_event_get_user_data(e));
@@ -42,8 +42,8 @@ void SystemScreen::create(DisplayContext* ctx) {
     lv_obj_t* title = lv_label_create(header);
     lv_label_set_text(title, "SYSTEM");
     lv_obj_set_style_text_color(title, TEXT_SEC(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_12, LV_PART_MAIN);
-    lv_obj_align(title, LV_ALIGN_LEFT_MID, 10, 0);
+    lv_obj_set_style_text_font(title, FONT_12(), LV_PART_MAIN);
+    lv_obj_align(title, LV_ALIGN_LEFT_MID, SX(10), 0);
 
     // ── Info rows ─────────────────────────────────────────────────────────
     // Each row: surface card | key label | value label | optional badge
@@ -54,72 +54,72 @@ void SystemScreen::create(DisplayContext* ctx) {
     valWifi_   = lv_label_create(rowWifi);
     lv_label_set_text(valWifi_, "-");
     lv_obj_set_style_text_color(valWifi_, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(valWifi_, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_align(valWifi_, LV_ALIGN_LEFT_MID, 78, 0);
-    lv_obj_set_width(valWifi_, 140);
+    lv_obj_set_style_text_font(valWifi_, FONT_14(), LV_PART_MAIN);
+    lv_obj_align(valWifi_, LV_ALIGN_LEFT_MID, SX(78), 0);
+    lv_obj_set_width(valWifi_, SX(140));
     lv_label_set_long_mode(valWifi_, LV_LABEL_LONG_CLIP);
-    y += ROW_H + 4;
+    y += ROW_H + SY(4);
 
     // IP
     lv_obj_t* rowIp = makeRow(screen_, y, "IP", lv_color_hex(0x818cf8));
     valIp_ = lv_label_create(rowIp);
     lv_label_set_text(valIp_, "-");
     lv_obj_set_style_text_color(valIp_, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(valIp_, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_align(valIp_, LV_ALIGN_LEFT_MID, 78, 0);
-    y += ROW_H + 4;
+    lv_obj_set_style_text_font(valIp_, FONT_14(), LV_PART_MAIN);
+    lv_obj_align(valIp_, LV_ALIGN_LEFT_MID, SX(78), 0);
+    y += ROW_H + SY(4);
 
     // Hostname
     lv_obj_t* rowHost = makeRow(screen_, y, "Hostname", TEXT_SEC());
     valHost_ = lv_label_create(rowHost);
     lv_label_set_text(valHost_, "-");
     lv_obj_set_style_text_color(valHost_, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(valHost_, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_align(valHost_, LV_ALIGN_LEFT_MID, 78, 0);
-    lv_obj_set_width(valHost_, 140);
+    lv_obj_set_style_text_font(valHost_, FONT_14(), LV_PART_MAIN);
+    lv_obj_align(valHost_, LV_ALIGN_LEFT_MID, SX(78), 0);
+    lv_obj_set_width(valHost_, SX(140));
     lv_label_set_long_mode(valHost_, LV_LABEL_LONG_CLIP);
-    y += ROW_H + 4;
+    y += ROW_H + SY(4);
 
     // MQTT
     lv_obj_t* rowMqtt = makeRow(screen_, y, "MQTT", lv_color_hex(0xfbbf24));
     valMqtt_ = lv_label_create(rowMqtt);
     lv_label_set_text(valMqtt_, "-");
     lv_obj_set_style_text_color(valMqtt_, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(valMqtt_, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_align(valMqtt_, LV_ALIGN_LEFT_MID, 78, 0);
-    lv_obj_set_width(valMqtt_, 100);
+    lv_obj_set_style_text_font(valMqtt_, FONT_14(), LV_PART_MAIN);
+    lv_obj_align(valMqtt_, LV_ALIGN_LEFT_MID, SX(78), 0);
+    lv_obj_set_width(valMqtt_, SX(100));
     lv_label_set_long_mode(valMqtt_, LV_LABEL_LONG_CLIP);
     badgeMqtt_ = makeBadge(rowMqtt, false);
-    y += ROW_H + 4;
+    y += ROW_H + SY(4);
 
     // Venus OS
     lv_obj_t* rowVenus = makeRow(screen_, y, "Venus OS", TEXT_MUT());
     valVenus_ = lv_label_create(rowVenus);
     lv_label_set_text(valVenus_, "-");
     lv_obj_set_style_text_color(valVenus_, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(valVenus_, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_align(valVenus_, LV_ALIGN_LEFT_MID, 78, 0);
-    lv_obj_set_width(valVenus_, 100);
+    lv_obj_set_style_text_font(valVenus_, FONT_14(), LV_PART_MAIN);
+    lv_obj_align(valVenus_, LV_ALIGN_LEFT_MID, SX(78), 0);
+    lv_obj_set_width(valVenus_, SX(100));
     lv_label_set_long_mode(valVenus_, LV_LABEL_LONG_CLIP);
     badgeVenus_ = makeBadge(rowVenus, false);
-    y += ROW_H + 4;
+    y += ROW_H + SY(4);
 
     // Uptime
     lv_obj_t* rowUptime = makeRow(screen_, y, "Uptime", TEXT_MUT());
     valUptime_ = lv_label_create(rowUptime);
     lv_label_set_text(valUptime_, "-");
     lv_obj_set_style_text_color(valUptime_, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(valUptime_, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_align(valUptime_, LV_ALIGN_LEFT_MID, 78, 0);
-    y += ROW_H + 4;
+    lv_obj_set_style_text_font(valUptime_, FONT_14(), LV_PART_MAIN);
+    lv_obj_align(valUptime_, LV_ALIGN_LEFT_MID, SX(78), 0);
+    y += ROW_H + SY(4);
 
     // Firmware
     lv_obj_t* rowFw = makeRow(screen_, y, "Firmware", TEXT_MUT());
     valFw_ = lv_label_create(rowFw);
     lv_label_set_text(valFw_, "-");
     lv_obj_set_style_text_color(valFw_, TEXT_PRI(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(valFw_, &lv_font_montserrat_14, LV_PART_MAIN);
-    lv_obj_align(valFw_, LV_ALIGN_LEFT_MID, 78, 0);
+    lv_obj_set_style_text_font(valFw_, FONT_14(), LV_PART_MAIN);
+    lv_obj_align(valFw_, LV_ALIGN_LEFT_MID, SX(78), 0);
 
     // ── Nav button ────────────────────────────────────────────────────────
     lv_obj_t* nav = lv_obj_create(screen_);
@@ -139,7 +139,7 @@ void SystemScreen::create(DisplayContext* ctx) {
     lv_obj_t* navLbl = lv_label_create(nav);
     lv_label_set_text(navLbl, "Tap to cycle pages  >");
     lv_obj_set_style_text_color(navLbl, TEXT_SEC(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(navLbl, &lv_font_montserrat_14, LV_PART_MAIN);
+    lv_obj_set_style_text_font(navLbl, FONT_14(), LV_PART_MAIN);
     lv_obj_align(navLbl, LV_ALIGN_CENTER, 0, 0);
 }
 
@@ -206,16 +206,16 @@ lv_obj_t* SystemScreen::makeRow(lv_obj_t* parent, int yPos,
     lv_obj_set_style_bg_color(row, SURFACE(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(row, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_width(row, 0, LV_PART_MAIN);
-    lv_obj_set_style_radius(row, 6, LV_PART_MAIN);
+    lv_obj_set_style_radius(row, SU(6), LV_PART_MAIN);
     lv_obj_set_style_pad_all(row, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(row, false);
 
     lv_obj_t* keyLbl = lv_label_create(row);
     lv_label_set_text(keyLbl, key);
     lv_obj_set_style_text_color(keyLbl, TEXT_MUT(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(keyLbl, &lv_font_montserrat_12, LV_PART_MAIN);
-    lv_obj_set_width(keyLbl, 70);
-    lv_obj_align(keyLbl, LV_ALIGN_LEFT_MID, 6, 0);
+    lv_obj_set_style_text_font(keyLbl, FONT_12(), LV_PART_MAIN);
+    lv_obj_set_width(keyLbl, SX(70));
+    lv_obj_align(keyLbl, LV_ALIGN_LEFT_MID, SX(6), 0);
     lv_label_set_long_mode(keyLbl, LV_LABEL_LONG_CLIP);
 
     return row;
@@ -223,14 +223,14 @@ lv_obj_t* SystemScreen::makeRow(lv_obj_t* parent, int yPos,
 
 lv_obj_t* SystemScreen::makeBadge(lv_obj_t* parent, bool ok) {
     lv_obj_t* badge = lv_obj_create(parent);
-    lv_obj_set_size(badge, 36, 16);
-    lv_obj_align(badge, LV_ALIGN_RIGHT_MID, -6, 0);
+    lv_obj_set_size(badge, SX(36), SY(16));
+    lv_obj_align(badge, LV_ALIGN_RIGHT_MID, -SX(6), 0);
     lv_obj_set_style_bg_color(badge,
         ok ? lv_color_hex(0x14532d) : lv_color_hex(0x4c1d1d),
         LV_PART_MAIN);
     lv_obj_set_style_bg_opa(badge, OPA_FULL, LV_PART_MAIN);
     lv_obj_set_style_border_width(badge, 0, LV_PART_MAIN);
-    lv_obj_set_style_radius(badge, 3, LV_PART_MAIN);
+    lv_obj_set_style_radius(badge, SU(3), LV_PART_MAIN);
     lv_obj_set_style_pad_all(badge, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(badge, false);
 
@@ -239,7 +239,7 @@ lv_obj_t* SystemScreen::makeBadge(lv_obj_t* parent, bool ok) {
     lv_obj_set_style_text_color(lbl,
         ok ? lv_color_hex(0x86efac) : lv_color_hex(0xfca5a5),
         LV_PART_MAIN);
-    lv_obj_set_style_text_font(lbl, &lv_font_montserrat_10, LV_PART_MAIN);
+    lv_obj_set_style_text_font(lbl, FONT_10(), LV_PART_MAIN);
     lv_obj_align(lbl, LV_ALIGN_CENTER, 0, 0);
 
     return badge;

@@ -59,8 +59,10 @@ struct SystemData {
  * DisplayContext — owns the full display stack for the van monitor.
  *
  * Responsibilities:
- *   - Initialise the ST7789T3 LCD via esp_lcd (SPI2_HOST).
- *   - Initialise the CST816D touch controller via I2C.
+ *   - Initialise the board's LCD via esp_lcd (SPI2_HOST): ST7789T3 on the
+ *     LCD-2, ST7796S on the LCD-3.5 (see components/board/Board.hpp).
+ *   - Initialise the touch controller via I2C: CST816D (LCD-2) or
+ *     FT6336U (LCD-3.5).
  *   - Initialise esp_lvgl_port and register a custom lv_indev for touch.
  *   - Create and own the three LVGL screens (Dashboard, System, Calibrate).
  *   - Expose data-push methods called by ApplicationContext::loop().
@@ -133,6 +135,7 @@ public:
 private:
     // ── Hardware init ─────────────────────────────────────────────────────
     void initSpi();
+    void resetPanel();
     void initLcd();
     void initBacklight();
     void initI2c();

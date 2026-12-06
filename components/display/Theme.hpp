@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lvgl.h"
+#include "Board.hpp"
 
 /**
  * Theme — shared dark-UI colour constants for the van monitor display.
@@ -24,12 +25,45 @@ static constexpr float ALARM_HIGH_PCT = 90.0f;
 static constexpr float LEVEL_WARN_DEG = 1.0f;   // amber
 static constexpr float LEVEL_ERR_DEG  = 3.0f;   // red
 
+// ── Layout scaling ───────────────────────────────────────────────────────────
+// Screens are laid out against the LCD-2's 240 × 320 canvas.  On larger
+// boards every coordinate goes through these helpers, so the same layout
+// code stretches to fill the panel:
+//   SX(px)  horizontal positions and widths
+//   SY(px)  vertical positions and heights
+//   SU(px)  things that must stay square or round (dots, level widget,
+//           radii) — uses the horizontal factor, the smaller of the two.
+// On the LCD-2 all three are the identity, so its layout is unchanged.
+static constexpr int BASE_W = 240;
+static constexpr int BASE_H = 320;
+static constexpr int LCD_W  = board::LCD_W;
+static constexpr int LCD_H  = board::LCD_H;
+
+constexpr int SX(int px) { return px * LCD_W / BASE_W; }
+constexpr int SY(int px) { return px * LCD_H / BASE_H; }
+constexpr int SU(int px) { return px * LCD_W / BASE_W; }
+
 // ── Layout constants (pixels) ────────────────────────────────────────────────
-static constexpr int LCD_W        = 240;
-static constexpr int LCD_H        = 320;
-static constexpr int HEADER_H     = 28;
-static constexpr int BANNER_H     = 20;
-static constexpr int NAV_H        = 36;
+static constexpr int HEADER_H     = SY(28);
+static constexpr int BANNER_H     = SY(20);
+static constexpr int NAV_H        = SY(36);
+
+// ── Fonts ────────────────────────────────────────────────────────────────────
+// Named by their size on the LCD-2.  On the 3.5" each steps up by ~4/3 to
+// match the wider canvas; those sizes are enabled in sdkconfig.defaults.lcd35.
+#if CONFIG_VAN_MONITOR_BOARD_LCD_3_5
+inline const lv_font_t* FONT_10() { return &lv_font_montserrat_14; }
+inline const lv_font_t* FONT_12() { return &lv_font_montserrat_16; }
+inline const lv_font_t* FONT_14() { return &lv_font_montserrat_18; }
+inline const lv_font_t* FONT_16() { return &lv_font_montserrat_20; }
+inline const lv_font_t* FONT_22() { return &lv_font_montserrat_30; }
+#else
+inline const lv_font_t* FONT_10() { return &lv_font_montserrat_10; }
+inline const lv_font_t* FONT_12() { return &lv_font_montserrat_12; }
+inline const lv_font_t* FONT_14() { return &lv_font_montserrat_14; }
+inline const lv_font_t* FONT_16() { return &lv_font_montserrat_16; }
+inline const lv_font_t* FONT_22() { return &lv_font_montserrat_22; }
+#endif
 
 // ── Colours ──────────────────────────────────────────────────────────────────
 

@@ -3,6 +3,8 @@
 #include "logger/Logger.hpp"
 
 #include "nvs.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 #include <algorithm>
 #include <cstring>
@@ -129,6 +131,11 @@ int WaterLevelSensor::sampleAdc() {
 
     for (int i = 0; i < SAMPLE_COUNT; i++) {
         esp_err_t err = adc_oneshot_read(adcUnit_, CHANNEL, &samples[i]);
+        // On ADC2 Wi-Fi can hold the converter; retry a few times before giving up.
+        for (int r = 0; err == ESP_ERR_TIMEOUT && r < READ_RETRIES; r++) {
+            vTaskDelay(1);
+            err = adc_oneshot_read(adcUnit_, CHANNEL, &samples[i]);
+        }
         if (err != ESP_OK) {
             log.warn("adc_oneshot_read[%d] failed: %s", i, esp_err_to_name(err));
             return -1;

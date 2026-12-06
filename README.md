@@ -4,16 +4,41 @@ ESP32-S3 monitoring application for a campervan, built on the [embedded-framewor
 
 ## Hardware
 
-**Waveshare ESP32-S3-Touch-LCD-2** (sourced via SpotPear)
+Two boards are supported, chosen at build time (menuconfig: **Van Monitor → Target board**).
+Pins for each live in `components/board/Board.hpp`.
 
-| Peripheral | Part |
-|---|---|
-| Display | ST7789T3 — 240 × 320, SPI |
-| Touch | CST816D — capacitive, I²C |
-| IMU | QMI8658 — 6-axis, I²C |
+| | ESP32-S3-Touch-LCD-2 (default) | ESP32-S3-Touch-LCD-3.5 |
+|---|---|---|
+| Display | ST7789T3 — 240 × 320, SPI | ST7796S — 320 × 480, SPI |
+| Touch | CST816D — I²C | FT6336U — I²C |
+| LCD / touch reset | GPIO0 (shared) | TCA9554 expander EXIO1 (shared) |
+| IMU | QMI8658 — I²C | QMI8658 — I²C |
+| Water sensor input | GPIO10 (ADC1) | IO17 (ADC2, header J8 pin 15) |
 
-https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-2
-https://docs.waveshare.com/ESP32-S3-AMOLED-1.91?variant=ESP32-S3-AMOLED-1.91
+- LCD-2: https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-2 (sourced via SpotPear)
+- LCD-3.5: https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5 — not the similarly named
+  ESP32-Touch-LCD-3.5, which uses an original ESP32 and a different pinout.
+- Schematics for both are in `docs/`.
+
+### Building for each board
+
+```bash
+# ESP32-S3-Touch-LCD-2 — uses the committed sdkconfig
+idf.py build
+
+# ESP32-S3-Touch-LCD-3.5 — uses sdkconfig.lcd35, in its own build directory
+idf.py -B build-lcd35 -DBOARD=lcd35 build
+idf.py -B build-lcd35 -DBOARD=lcd35 -p /dev/ttyACM0 flash monitor
+```
+
+`sdkconfig.lcd35` is the LCD-2 `sdkconfig` with the board choice and three extra
+fonts switched on (`sdkconfig.defaults.lcd35`). Keep the two in step when changing
+shared settings. Screen layouts are written against 240 × 320 and scaled to the
+panel by the `SX`/`SY`/`SU` helpers and `FONT_xx()` in `Theme.hpp`.
+
+Releases carry `firmware-lcd20.bin` and `firmware-lcd35.bin`, and each build pulls its
+own file for OTA (`OtaPullConfig::firmwareFile`, framework v0.2.30+). `firmware.bin` is
+still published as a copy of the LCD-2 build so devices on v0.1.4 or earlier can update.
 
 ## Features
 

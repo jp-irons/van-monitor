@@ -1,6 +1,9 @@
 #include "DisplayContext.hpp"
 #include "Theme.hpp"
+#include "Board.hpp"
 #include "drivers/cst816d.hpp"
+#include "drivers/ft6336.hpp"
+#include "drivers/tca9554.hpp"
 
 #include "logger/Logger.hpp"
 #include "esp_lcd_panel_vendor.h"
@@ -12,21 +15,15 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#if CONFIG_VAN_MONITOR_BOARD_LCD_3_5
+#include "esp_lcd_st7796.h"
+#endif
+
 static logger::Logger log{display::DisplayContext::TAG};
 
-// ── GPIO pin assignments (Waveshare ESP32-S3-Touch-LCD-2) ────────────────────
-// Source: Waveshare schematic (verified 2026-05-22).
-static constexpr gpio_num_t LCD_MOSI = GPIO_NUM_38;
-static constexpr gpio_num_t LCD_SCLK = GPIO_NUM_39;
-static constexpr gpio_num_t LCD_MISO = GPIO_NUM_NC;   // not used for write-only display
-static constexpr gpio_num_t LCD_CS   = GPIO_NUM_45;
-static constexpr gpio_num_t LCD_DC   = GPIO_NUM_42;
-static constexpr gpio_num_t LCD_RST  = GPIO_NUM_0;
-static constexpr gpio_num_t LCD_BL   = GPIO_NUM_1;
-static constexpr gpio_num_t TP_SDA   = GPIO_NUM_48;
-static constexpr gpio_num_t TP_SCL   = GPIO_NUM_47;
-static constexpr gpio_num_t TP_INT   = GPIO_NUM_46;
-static constexpr gpio_num_t TP_RST   = GPIO_NUM_0;    // shared reset line with LCD
+// GPIO pin assignments and panel facts live in components/board/Board.hpp,
+// selected by menuconfig (Van Monitor → Target board).
+using namespace board;
 
 // ── Backlight LEDC config ─────────────────────────────────────────────────────
 static constexpr ledc_mode_t      BL_SPEED_MODE = LEDC_LOW_SPEED_MODE;
@@ -39,7 +36,6 @@ static constexpr uint32_t         BL_DUTY_DIM   = 38;    // ~15 %
 
 // ── Display parameters ────────────────────────────────────────────────────────
 static constexpr int    LCD_SPI_HOST    = SPI2_HOST;
-static constexpr int    LCD_SPI_HZ     = 40'000'000;  // 40 MHz
 static constexpr int    LCD_CMD_BITS   = 8;
 static constexpr int    LCD_PARAM_BITS = 8;
 
@@ -60,10 +56,13 @@ DisplayContext::~DisplayContext() {
 
 void DisplayContext::start() {
     log.info("start — initialising display stack");
+    // I2C comes first: on the 3.5" board the LCD reset is on the I2C
+    // expander, so the bus must be up before the panel is initialised.
+    initI2c();
+    resetPanel();
     initSpi();
     initLcd();
     initBacklight();
-    initI2c();
     initTouch();
     initLvgl();
 
@@ -183,8 +182,28 @@ void DisplayContext::initSpi() {
     ));
 }
 
+void DisplayContext::resetPanel() {
+#if CONFIG_VAN_MONITOR_BOARD_LCD_3_5
+    // LCD_RST (shared with the FT6336 touch RST) is on TCA9554 EXIO1.
+    // Pulse it low, then give both chips time to come out of reset:
+    // ST7796S needs 120 ms before sleep-out, FT6336U ~200 ms before I2C.
+    log.debug("Panel reset via TCA9554 EXIO%d", EXPANDER_PIN_LCD_RST);
+    ESP_ERROR_CHECK(tca9554_init(i2cBus_, EXPANDER_ADDR));
+    ESP_ERROR_CHECK(tca9554_set_output(EXPANDER_PIN_LCD_RST, false));
+    vTaskDelay(pdMS_TO_TICKS(20));
+    ESP_ERROR_CHECK(tca9554_set_output(EXPANDER_PIN_LCD_RST, true));
+    vTaskDelay(pdMS_TO_TICKS(200));
+#else
+    // LCD-2: reset is a GPIO and is pulsed by esp_lcd_panel_reset() in initLcd().
+#endif
+}
+
 void DisplayContext::initLcd() {
+#if CONFIG_VAN_MONITOR_BOARD_LCD_3_5
+    log.debug("LCD init (ST7796S)");
+#else
     log.debug("LCD init (ST7789T3)");
+#endif
 
     // ── Panel IO (SPI transport) ──────────────────────────────────────────
     esp_lcd_panel_io_spi_config_t io_cfg = {};
@@ -201,16 +220,23 @@ void DisplayContext::initLcd() {
         &ioHandle_
     ));
 
-    // ── ST7789 panel ──────────────────────────────────────────────────────
     esp_lcd_panel_dev_config_t panel_cfg = {};
-    panel_cfg.reset_gpio_num = LCD_RST;
-    panel_cfg.rgb_ele_order  = LCD_RGB_ELEMENT_ORDER_RGB;
+    panel_cfg.reset_gpio_num = LCD_RST;   // GPIO_NUM_NC on the 3.5" (reset done in resetPanel())
     panel_cfg.bits_per_pixel = 16;
-    ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(ioHandle_, &panel_cfg, &panelHandle_));
 
-    ESP_ERROR_CHECK(esp_lcd_panel_reset(panelHandle_));
+#if CONFIG_VAN_MONITOR_BOARD_LCD_3_5
+    // ── ST7796S panel — BGR order and inversion per Waveshare's demo ─────
+    panel_cfg.rgb_ele_order = LCD_RGB_ELEMENT_ORDER_BGR;
+    ESP_ERROR_CHECK(esp_lcd_new_panel_st7796(ioHandle_, &panel_cfg, &panelHandle_));
+#else
+    // ── ST7789 panel ──────────────────────────────────────────────────────
+    panel_cfg.rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB;
+    ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(ioHandle_, &panel_cfg, &panelHandle_));
+#endif
+
+    ESP_ERROR_CHECK(esp_lcd_panel_reset(panelHandle_));  // software reset when no RST GPIO
     ESP_ERROR_CHECK(esp_lcd_panel_init(panelHandle_));
-    ESP_ERROR_CHECK(esp_lcd_panel_invert_color(panelHandle_, true));  // ST7789T3 requires inversion
+    ESP_ERROR_CHECK(esp_lcd_panel_invert_color(panelHandle_, true));  // both panels need inversion
     ESP_ERROR_CHECK(esp_lcd_panel_set_gap(panelHandle_, 0, 0));
     ESP_ERROR_CHECK(esp_lcd_panel_swap_xy(panelHandle_, false));
     ESP_ERROR_CHECK(esp_lcd_panel_mirror(panelHandle_, false, false));
@@ -239,12 +265,12 @@ void DisplayContext::initBacklight() {
 }
 
 void DisplayContext::initI2c() {
-    log.debug("I2C init (touch)");
+    log.debug("I2C init (SDA=GPIO%d, SCL=GPIO%d)", (int)I2C_SDA, (int)I2C_SCL);
 
     i2c_master_bus_config_t bus_cfg = {};
     bus_cfg.i2c_port            = I2C_NUM_0;
-    bus_cfg.sda_io_num          = TP_SDA;
-    bus_cfg.scl_io_num          = TP_SCL;
+    bus_cfg.sda_io_num          = I2C_SDA;
+    bus_cfg.scl_io_num          = I2C_SCL;
     bus_cfg.clk_source          = I2C_CLK_SRC_DEFAULT;
     bus_cfg.glitch_ignore_cnt   = 7;
     bus_cfg.flags.enable_internal_pullup = true;
@@ -252,6 +278,12 @@ void DisplayContext::initI2c() {
 }
 
 void DisplayContext::initTouch() {
+#if CONFIG_VAN_MONITOR_BOARD_LCD_3_5
+    log.debug("Touch init (FT6336U)");
+    // RST is shared with LCD_RST and was pulsed in resetPanel(); INT is on
+    // the expander, so the driver polls.
+    ESP_ERROR_CHECK(ft6336_init(i2cBus_));
+#else
     log.debug("Touch init (CST816D)");
     // TP_RST is the same line as LCD_RST (GPIO0). esp_lcd_panel_reset() in
     // initLcd() has already pulsed it, resetting the CST816D too, and well over
@@ -260,6 +292,7 @@ void DisplayContext::initTouch() {
     // triggers a 'gpio: conflict found for GPIO[0]' warning, so skip it.
     static_assert(TP_RST == LCD_RST, "touch reset assumed shared with LCD reset");
     ESP_ERROR_CHECK(cst816d_init(i2cBus_, GPIO_NUM_NC, TP_INT));
+#endif
 }
 
 // ── LVGL init ─────────────────────────────────────────────────────────────────
@@ -279,7 +312,8 @@ void DisplayContext::initLvgl() {
     // PSRAM cannot be read by the SPI DMA engine on ESP32-S3, so draw buffers
     // must live in internal SRAM with MALLOC_CAP_DMA.  A 40-line buffer uses
     // ~19 KB; double-buffered = ~38 KB total, well within SRAM budget.
-    // 20 lines × 240 px × 2 bytes = 9,600 bytes from DMA-capable internal SRAM.
+    // 20 lines × LCD_W px × 2 bytes = 9,600 bytes (LCD-2) / 12,800 bytes (3.5")
+    // from DMA-capable internal SRAM.
     // Single buffer to minimise DMA heap pressure while WiFi/lwIP is active.
     // Increase DRAW_LINES or enable double_buffer once memory headroom is confirmed.
     static constexpr size_t DRAW_LINES = 20;
@@ -296,7 +330,7 @@ void DisplayContext::initLvgl() {
     disp_cfg.rotation.mirror_y   = false;
     disp_cfg.flags.buff_dma      = true;   // allocate from DMA-capable internal SRAM
     disp_cfg.flags.buff_spiram   = false;  // PSRAM not DMA-accessible via SPI master
-    disp_cfg.flags.swap_bytes    = true;   // RGB565 byte-order fix for Waveshare ST7789
+    disp_cfg.flags.swap_bytes    = true;   // RGB565 byte order for SPI panels (ST7789 and ST7796)
     lvglDisp_ = lvgl_port_add_disp(&disp_cfg);
     if (!lvglDisp_) {
         log.error("lvgl_port_add_disp failed");
@@ -318,7 +352,11 @@ void DisplayContext::initLvgl() {
 // ── Static LVGL input-device callback ────────────────────────────────────────
 
 void DisplayContext::touchReadCb(lv_indev_t* indev, lv_indev_data_t* data) {
+#if CONFIG_VAN_MONITOR_BOARD_LCD_3_5
+    TouchPoint tp = ft6336_read();
+#else
     TouchPoint tp = cst816d_read();
+#endif
     data->point.x = static_cast<int32_t>(tp.x);
     data->point.y = static_cast<int32_t>(tp.y);
     data->state   = tp.pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;

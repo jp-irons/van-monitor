@@ -40,6 +40,7 @@ idf_component_register(
         app_files/AppFileTable.cpp
     REQUIRES
         auth
+        board
         device
         display
         esp_platform
