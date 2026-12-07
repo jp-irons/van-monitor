@@ -1,0 +1,112 @@
+[
+  {
+    "id": "vm_water_tab",
+    "type": "tab",
+    "label": "Van monitor water tank",
+    "disabled": false,
+    "info": "Turns the van monitor's MQTT water reading into a Venus OS tank.\n\nThe board publishes {\"Level\",\"Remaining\",\"Capacity\"} to vanmonitor/<id>/tank/water every 10 s. If nothing arrives for 60 s the tank is marked Disconnected (Status 1)."
+  },
+  {
+    "id": "vm_broker",
+    "type": "mqtt-broker",
+    "name": "Venus local broker",
+    "broker": "localhost",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "closeTopic": "",
+    "willTopic": ""
+  },
+  {
+    "id": "vm_mqtt_in",
+    "type": "mqtt in",
+    "z": "vm_water_tab",
+    "name": "Van monitor water",
+    "topic": "vanmonitor/+/tank/water",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "vm_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 170,
+    "y": 120,
+    "wires": [
+      [
+        "vm_ok",
+        "vm_watchdog"
+      ]
+    ]
+  },
+  {
+    "id": "vm_ok",
+    "type": "function",
+    "z": "vm_water_tab",
+    "name": "Mark OK",
+    "func": "// Each reading also clears a Disconnected status\nmsg.payload = Object.assign({ Status: 0 }, msg.payload);\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 100,
+    "wires": [
+      [
+        "vm_tank"
+      ]
+    ]
+  },
+  {
+    "id": "vm_watchdog",
+    "type": "trigger",
+    "z": "vm_water_tab",
+    "name": "60 s watchdog",
+    "op1": "",
+    "op2": "{\"Status\":1}",
+    "op1type": "nul",
+    "op2type": "json",
+    "duration": "60",
+    "extend": true,
+    "overrideDelay": false,
+    "units": "s",
+    "reset": "",
+    "bytopic": "all",
+    "topic": "topic",
+    "outputs": 1,
+    "x": 410,
+    "y": 160,
+    "wires": [
+      [
+        "vm_tank"
+      ]
+    ]
+  },
+  {
+    "id": "vm_tank",
+    "type": "victron-virtual",
+    "z": "vm_water_tab",
+    "name": "Fresh water",
+    "device": "tank",
+    "default_values": false,
+    "fluid_type": "1",
+    "include_tank_battery": false,
+    "include_tank_temperature": false,
+    "tank_battery_voltage": 3.3,
+    "tank_capacity": "0.2",
+    "x": 640,
+    "y": 120,
+    "wires": [
+      []
+    ],
+    "outputs": 1
+  }
+]

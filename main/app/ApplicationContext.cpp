@@ -154,6 +154,8 @@ namespace app {
 	    // Venus OS MQTT keepalive pump + pull latest battery values into shared state
 	    venusClient_.loop(loopTick_);
 	    venusClient_.fillBattery(appState_.battery);
+	    venusClient_.publishWater(appState_.water, waterLevelSensor_.tankLitres(),
+	                              waterLevelSensor_.hasReading(), loopTick_);
 
 #if CONFIG_VAN_MONITOR_DISPLAY_ENABLED
 	    display_.updateWaterLevel(appState_.water);

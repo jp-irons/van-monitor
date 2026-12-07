@@ -51,6 +51,12 @@ public:
      *  @p tick is the caller's loop counter (monotonically increasing). */
     void poll(display::WaterData& out, uint32_t tick);
 
+    /** True once poll() has produced at least one valid reading. */
+    bool hasReading() const { return smoothedVolts_ >= 0.0f; }
+
+    /** Tank capacity in litres, from NVS ("water_cal"/"tank_litres"). */
+    uint32_t tankLitres() const { return tankLitres_; }
+
 private:
     // ── ADC configuration ─────────────────────────────────────────────────
     // Pin is per board (components/board/Board.hpp): GPIO10 / ADC1 on the

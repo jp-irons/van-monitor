@@ -32,6 +32,17 @@ namespace app {
  *   fillBattery() sums both chargers' values.
  *   Venus publishes each as {"value": <number>} or {"value": null}.
  *
+ * Water level publish (to a Node-RED virtual tank on the GX):
+ *   publishWater() sends to vanmonitor/<mac6>/tank/water, QoS 0, not retained:
+ *     {"Level":62.4,"Remaining":0.125,"Capacity":0.200}
+ *   Level is %, Remaining and Capacity are m³ (the virtual tank's own units
+ *   and path names, so the flow passes the payload straight through).
+ *   Sent immediately after each (re)connect, every 10 s, and early (at most
+ *   once per second) when the level moves by 1 % or more.
+ *   Disabled when NVS "venus"/"tank_pub" is 0 (default 1).
+ *   vanmonitor/<mac6>/status carries "online" (retained, on connect) and
+ *   "offline" (retained last will, sent by the broker if the board drops).
+ *
  * Threading:
  *   The esp_mqtt_client event handler runs on the MQTT internal task.
  *   Atomic booleans guard the connection flags.  The five latest* float members
@@ -75,6 +86,15 @@ public:
      */
     void fillBattery(display::BatteryData& out) const;
 
+    /**
+     * Publish the water level for the Venus OS virtual tank — call every
+     * loop tick after the sensor has been polled.  Rate-limits itself (see
+     * class comment).  No-op when disconnected, disabled, or when
+     * @p hasReading is false (sensor not yet sampled).
+     */
+    void publishWater(const display::WaterData& water, uint32_t tankLitres,
+                      bool hasReading, uint32_t tick);
+
     /** True when the MQTT connection to the broker is established. */
     bool isConnected() const { return connected_.load(); }
 
@@ -89,6 +109,9 @@ public:
 private:
     static constexpr const char* NVS_NS         = "venus";
     static constexpr uint32_t    KEEPALIVE_TICKS = 1100;  // ~55 s at 50 ms/tick
+    static constexpr uint32_t    WATER_PERIOD_TICKS  = 200;  // 10 s at 50 ms/tick
+    static constexpr uint32_t    WATER_MIN_GAP_TICKS = 20;   // 1 s between early sends
+    static constexpr float       WATER_DELTA_PCT     = 1.0f; // early send threshold
 
     static void  mqttEventHandler(void* args, esp_event_base_t base,
                                   int32_t eventId, void* eventData);
@@ -102,12 +125,14 @@ private:
     esp_mqtt_client_handle_t client_        {nullptr};
     std::atomic<bool>        connected_     {false};
     std::atomic<bool>        justConnected_ {false};
+    std::atomic<bool>        waterDue_      {false};  // send water at once after (re)connect
 
     // ── NVS-persisted config (populated in start()) ───────────────────────
     char     brokerIp_   [64] = {};
     char     portalId_   [32] = {};
     uint16_t solarInst1_      = 288;
     uint16_t solarInst2_      = 0;    // 0 = not configured; second charger optional
+    uint8_t  tankPub_         = 1;    // 0 = don't publish water level
 
     // ── Pre-computed topic strings (populated in start()) ─────────────────
     // Max length: "N/" (2) + portal_id (31) + "/solarcharger/" (14) + inst (5) +
@@ -120,6 +145,8 @@ private:
     char topicSolarYield1_ [80] = {};  // N/<portal_id>/solarcharger/<solarInst1_>/History/Daily/0/Yield
     char topicSolarW2_     [68] = {};  // N/<portal_id>/solarcharger/<solarInst2_>/Yield/Power
     char topicSolarYield2_ [80] = {};  // N/<portal_id>/solarcharger/<solarInst2_>/History/Daily/0/Yield
+    char topicWater_       [40] = {};  // vanmonitor/<mac6>/tank/water
+    char topicStatus_      [40] = {};  // vanmonitor/<mac6>/status
 
     // ── Latest received values (written by MQTT task, read by main loop) ──
     float latestSoc_           {0.0f};
@@ -130,6 +157,8 @@ private:
     float latestSolarW2_       {0.0f};  // zero when inst2 not configured
     float latestSolarYieldKwh2_{0.0f};
     uint32_t lastKeepaliveTick_ {0};
+    uint32_t lastWaterTick_     {0};
+    float    lastWaterPct_      {-100.0f};
     bool     started_           {false};
 };
 

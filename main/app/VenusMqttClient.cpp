@@ -2,8 +2,10 @@
 
 #include "logger/Logger.hpp"
 
+#include "esp_mac.h"
 #include "nvs.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>   // strtof
@@ -40,6 +42,7 @@ void VenusMqttClient::start() {
         nvs_get_str(h, "portal_id", portalId_, &len);
         nvs_get_u16(h, "solar_inst1", &solarInst1_);
         nvs_get_u16(h, "solar_inst2", &solarInst2_);
+        nvs_get_u8 (h, "tank_pub",    &tankPub_);
         nvs_close(h);
     }
 
@@ -74,6 +77,17 @@ void VenusMqttClient::start() {
         log.warn("portal_id not configured — keepalive and subscriptions disabled");
     }
 
+    // ── Own topics, keyed by the last 3 bytes of the Wi-Fi STA MAC ───────────
+    {
+        uint8_t mac[6] = {};
+        esp_read_mac(mac, ESP_MAC_WIFI_STA);
+        snprintf(topicWater_,  sizeof(topicWater_),
+                 "vanmonitor/%02x%02x%02x/tank/water", mac[3], mac[4], mac[5]);
+        snprintf(topicStatus_, sizeof(topicStatus_),
+                 "vanmonitor/%02x%02x%02x/status",     mac[3], mac[4], mac[5]);
+        log.info("water → %s (%s)", topicWater_, tankPub_ ? "enabled" : "disabled");
+    }
+
     // ── Init esp_mqtt_client ──────────────────────────────────────────────────
     char uri[80];
     snprintf(uri, sizeof(uri), "mqtt://%s:1883", brokerIp_);
@@ -82,6 +96,12 @@ void VenusMqttClient::start() {
     esp_mqtt_client_config_t cfg = {};
     cfg.broker.address.uri = uri;
     cfg.session.keepalive  = 60;   // MQTT protocol keepalive (seconds)
+
+    // Broker publishes "offline" (retained) on our status topic if we drop.
+    cfg.session.last_will.topic  = topicStatus_;
+    cfg.session.last_will.msg    = "offline";
+    cfg.session.last_will.qos    = 1;
+    cfg.session.last_will.retain = 1;
 
     client_ = esp_mqtt_client_init(&cfg);
     if (!client_) {
@@ -131,6 +151,44 @@ void VenusMqttClient::fillBattery(display::BatteryData& out) const {
     out.loadW         = 0.0f;  // not yet subscribed
 }
 
+// ── publishWater ──────────────────────────────────────────────────────────────
+
+void VenusMqttClient::publishWater(const display::WaterData& water,
+                                   uint32_t tankLitres, bool hasReading,
+                                   uint32_t tick) {
+    if (!client_ || !connected_.load() || !tankPub_ || !hasReading) return;
+    if (topicWater_[0] == '\0') return;
+
+    const float pct     = std::clamp(water.pct, 0.0f, 100.0f);
+    const uint32_t since = tick - lastWaterTick_;
+
+    const bool due     = waterDue_.load();
+    const bool periodic = since >= WATER_PERIOD_TICKS;
+    const bool moved    = since >= WATER_MIN_GAP_TICKS &&
+                          (pct - lastWaterPct_ >= WATER_DELTA_PCT ||
+                           lastWaterPct_ - pct >= WATER_DELTA_PCT);
+    if (!due && !periodic && !moved) return;
+
+    const float capacityM3  = static_cast<float>(tankLitres) / 1000.0f;
+    const float remainingM3 = std::max(0.0f, water.litres) / 1000.0f;
+
+    char payload[96];
+    int n = snprintf(payload, sizeof(payload),
+                     "{\"Level\":%.1f,\"Remaining\":%.4f,\"Capacity\":%.3f}",
+                     pct, remainingM3, capacityM3);
+
+    int msgId = esp_mqtt_client_publish(client_, topicWater_, payload, n, 0, 0);
+    if (msgId < 0) {
+        log.warn("water publish failed");
+        return;   // retry on the next tick
+    }
+
+    waterDue_      = false;
+    lastWaterTick_ = tick;
+    lastWaterPct_  = pct;
+    log.debug("water → %s %s", topicWater_, payload);
+}
+
 // ── MQTT event handler ────────────────────────────────────────────────────────
 
 void VenusMqttClient::mqttEventHandler(void* args, esp_event_base_t /*base*/,
@@ -148,6 +206,11 @@ void VenusMqttClient::onEvent(esp_mqtt_event_handle_t event) {
             log.info("connected to broker");
             connected_     = true;
             justConnected_ = true;   // signal loop() to send keepalive immediately
+            waterDue_      = true;   // and publishWater() to send a fresh reading
+
+            if (topicStatus_[0] != '\0') {
+                esp_mqtt_client_publish(client_, topicStatus_, "online", 0, 1, 1);
+            }
 
             // Subscribe to battery / solar topics (only if portal_id was configured)
             if (topicSoc_[0] != '\0') {

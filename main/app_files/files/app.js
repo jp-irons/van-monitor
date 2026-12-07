@@ -122,6 +122,7 @@
             document.getElementById('venus-portal-id').value    = data.portal_id    || '';
             document.getElementById('venus-solar-inst1').value  = data.solar_inst1  ?? 258;
             document.getElementById('venus-solar-inst2').value  = data.solar_inst2  ?? 0;
+            document.getElementById('venus-tank-pub').checked   = data.tank_pub     ?? true;
         } catch (e) {
             setStatusLine('venus-status', 'Could not load config');
         }
@@ -132,6 +133,7 @@
         const portalId   = document.getElementById('venus-portal-id').value.trim();
         const solarInst1 = parseInt(document.getElementById('venus-solar-inst1').value, 10) || 258;
         const solarInst2 = parseInt(document.getElementById('venus-solar-inst2').value, 10) || 0;
+        const tankPub    = document.getElementById('venus-tank-pub').checked;
 
         if (!brokerIp) {
             setStatusLine('venus-status', 'Broker IP / hostname is required');
@@ -150,6 +152,7 @@
                     portal_id:   portalId,
                     solar_inst1: solarInst1,
                     solar_inst2: solarInst2,
+                    tank_pub:    tankPub,
                 }),
             });
             const data = await res.json();

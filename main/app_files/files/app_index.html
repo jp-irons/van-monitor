@@ -123,6 +123,13 @@
           <input id="venus-solar-inst2" class="input-field mt-1"
                  type="number" min="0" max="65535" placeholder="0" autocomplete="off" />
         </div>
+        <div>
+          <label class="app-stat-label flex items-center gap-2" for="venus-tank-pub">
+            <input id="venus-tank-pub" type="checkbox" checked />
+            Publish water level to Venus OS
+          </label>
+          <p class="app-cal-hint mt-1">Sent to vanmonitor/&lt;id&gt;/tank/water for a Node-RED virtual tank. Takes effect after a restart.</p>
+        </div>
       </div>
 
       <button id="venus-save-btn" class="app-btn app-btn-blue">Save</button>

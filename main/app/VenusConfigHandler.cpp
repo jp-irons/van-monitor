@@ -33,6 +33,7 @@ common::Result VenusConfigHandler::handleGet(http::HttpResponse& res) {
     char     portalId  [PORTAL_ID_MAX] = "";
     uint16_t solarInst1                = SOLAR_INST1_DEFAULT;
     uint16_t solarInst2                = SOLAR_INST2_DEFAULT;
+    uint8_t  tankPub                   = TANK_PUB_DEFAULT;
 
     nvs_handle_t h;
     if (nvs_open(NVS_NS, NVS_READONLY, &h) == ESP_OK) {
@@ -42,14 +43,16 @@ common::Result VenusConfigHandler::handleGet(http::HttpResponse& res) {
         nvs_get_str(h, "portal_id", portalId, &len);
         nvs_get_u16(h, "solar_inst1", &solarInst1);
         nvs_get_u16(h, "solar_inst2", &solarInst2);
+        nvs_get_u8 (h, "tank_pub",    &tankPub);
         nvs_close(h);
     }
 
     char json[256];
     snprintf(json, sizeof(json),
              "{\"broker_ip\":\"%s\",\"portal_id\":\"%s\","
-             "\"solar_inst1\":%u,\"solar_inst2\":%u}",
-             brokerIp, portalId, solarInst1, solarInst2);
+             "\"solar_inst1\":%u,\"solar_inst2\":%u,\"tank_pub\":%s}",
+             brokerIp, portalId, solarInst1, solarInst2,
+             tankPub ? "true" : "false");
 
     log.debug("GET: %s", json);
     return res.sendJson(json);
@@ -78,6 +81,7 @@ common::Result VenusConfigHandler::handlePost(http::HttpRequest& req,
     char     portalId  [PORTAL_ID_MAX] = {};
     uint16_t solarInst1                = SOLAR_INST1_DEFAULT;
     uint16_t solarInst2                = SOLAR_INST2_DEFAULT;
+    bool     tankPub                   = TANK_PUB_DEFAULT != 0;
 
     if (!extractStr(body, "broker_ip", brokerIp, sizeof(brokerIp)) || brokerIp[0] == '\0')
         return res.sendJsonError(400, "broker_ip required");
@@ -86,9 +90,10 @@ common::Result VenusConfigHandler::handlePost(http::HttpRequest& req,
     extractStr(body, "portal_id", portalId, sizeof(portalId));
     extractUint16(body, "solar_inst1", solarInst1);
     extractUint16(body, "solar_inst2", solarInst2);
+    extractBool  (body, "tank_pub",    tankPub);
 
-    log.info("saving: broker_ip=%s portal_id=%s solar_inst1=%u solar_inst2=%u",
-             brokerIp, portalId, solarInst1, solarInst2);
+    log.info("saving: broker_ip=%s portal_id=%s solar_inst1=%u solar_inst2=%u tank_pub=%d",
+             brokerIp, portalId, solarInst1, solarInst2, (int)tankPub);
 
     nvs_handle_t h;
     if (nvs_open(NVS_NS, NVS_READWRITE, &h) != ESP_OK) {
@@ -100,6 +105,7 @@ common::Result VenusConfigHandler::handlePost(http::HttpRequest& req,
     if (err == ESP_OK) err = nvs_set_str(h, "portal_id",   portalId);
     if (err == ESP_OK) err = nvs_set_u16(h, "solar_inst1", solarInst1);
     if (err == ESP_OK) err = nvs_set_u16(h, "solar_inst2", solarInst2);
+    if (err == ESP_OK) err = nvs_set_u8 (h, "tank_pub",    tankPub ? 1 : 0);
     if (err == ESP_OK) err = nvs_commit(h);
     nvs_close(h);
 
@@ -160,6 +166,24 @@ bool VenusConfigHandler::extractUint16(std::string_view body, const char* key,
 
     out = static_cast<uint16_t>(val);
     return true;
+}
+
+bool VenusConfigHandler::extractBool(std::string_view body, const char* key,
+                                     bool& out) {
+    // Find "key": followed by true / false (unquoted JSON literal)
+    char needle[48];
+    snprintf(needle, sizeof(needle), "\"%s\":", key);
+
+    auto pos = body.find(needle);
+    if (pos == std::string_view::npos) return false;
+    pos += strlen(needle);
+
+    while (pos < body.size() && body[pos] == ' ') ++pos;
+
+    std::string_view rest = body.substr(pos);
+    if (rest.substr(0, 4) == "true")  { out = true;  return true; }
+    if (rest.substr(0, 5) == "false") { out = false; return true; }
+    return false;
 }
 
 } // namespace app
