@@ -32,16 +32,53 @@ Pins for each live in `components/board/Board.hpp`.
 - **Tilt / level display** — crosshair widget on the Dashboard shows van pitch and roll in real time
   - Dot colour: green ≤ 1°, amber 1–3°, red > 3°; degree readouts below the widget
   - **Zero calibration** — hold the Zero button (1.5 s) on the Calibrate screen to store the current orientation as level; one press calibrates whichever axis the device is currently dominant on. Zero the device in two different orientations (e.g. portrait mount and flat) and it will work correctly in any installed orientation.
+- **Water level sensor** — 4–20 mA current loop, 0–2 m range, 150 Ω shunt to the ADC (0.6–3.0 V)
+  - 2-point calibration (Mark Empty / Mark Full) and tank capacity, stored in NVS
+  - Formula: `level_m = (voltage - cal_empty) / (cal_full - cal_empty) * 2.0`
+  - 16-sample trimmed mean plus a ~0.5 s IIR filter, so filling shows without lag
+- **Venus OS MQTT** — see [Venus OS integration](#venus-os-integration)
+  - Reads battery SOC, voltage, current and solar power / daily yield (one or two chargers)
+  - Publishes the water level so it appears on the GX as a fresh-water tank
+- **OTA pull** — checks GitHub Releases hourly (when enabled in the web UI) and fetches the build for its own board
 - All framework features: Wi-Fi provisioning, mDNS, OTA with rollback, per-device TLS, NVS-backed network store
 
-### Planned
+## Venus OS integration
 
-1. **Water level sensor** — 4–20 mA current loop, 0–2 m range, shunt resistor to ADC
-   - 2-point calibration (Empty / Full buttons at known states)
-   - Formula: `level_m = (voltage - 0.6) / 2.4 * 2.0`
-2. **Venus OS MQTT** — subscribe to battery SOC and solar yield from a Venus OS broker (port 1883)
-   - Publish water level; send keepalive every ~60 s to `R/<portal_id>/keepalive`
-3. **OTA pull** — pull firmware from GitHub Releases, triggered via MQTT topic
+The device talks to a Victron GX running Venus OS over plain MQTT on port 1883, with no
+login, so the GX needs **MQTT access** on and the security profile set to **Unsecured**.
+Settings are on the web UI's **Venus OS** tab (NVS namespace `venus`) and are read at start-up,
+so restart after saving:
+
+| Setting | NVS key | Notes |
+|---|---|---|
+| Portal ID | `portal_id` | GX's VRM portal ID |
+| Broker IP / hostname | `broker_ip` | MQTT is not started until this is set |
+| Solar charger instance | `solar_inst1` | VRM instance of the MPPT (default 288) |
+| Second solar charger instance | `solar_inst2` | 0 = none |
+| Publish water level | `tank_pub` | Default on |
+
+**Reading.** On connect the device subscribes to `N/<portal_id>/system/0/Dc/Battery/{Soc,Voltage,Current}`
+and the configured chargers' `Yield/Power` and `History/Daily/0/Yield`, and sends
+`R/<portal_id>/keepalive` every ~55 s.
+
+**Publishing the water level.** Venus OS has no built-in way for an MQTT client to register a
+tank (`dbus-mqtt-integrations` only covers EV chargers, and the broker rejects outside `N/`
+publishes), so the device publishes its own topics and a Node-RED flow on the GX creates the tank:
+
+| Topic | Payload | When |
+|---|---|---|
+| `vanmonitor/<mac6>/tank/water` | `{"Level":62.4,"Remaining":0.125,"Capacity":0.200}` (%, m³, m³) | Every 10 s, on reconnect, and early on a ≥ 1 % change (max 1/s). QoS 0, not retained |
+| `vanmonitor/<mac6>/status` | `online` / `offline` | Retained; `offline` is the MQTT last will |
+
+`<mac6>` is the last three bytes of the Wi-Fi MAC, e.g. `79807c`.
+
+**GX setup (Venus OS Large).** Enable Node-RED (Settings → Integrations → Venus OS Large
+features), open `https://<gx>:1881`, then Menu → Import →
+[`tools/node-red/venus-water-tank.json`](tools/node-red/venus-water-tank.json) → Deploy. The flow
+subscribes to `vanmonitor/+/tank/water` and feeds a Victron *Virtual device* tank named
+**Fresh water**, which appears in the device list, the overview and VRM. If no reading arrives
+for 60 s it sets the tank's status to Disconnected. Without the flow the readings are simply
+dropped by the broker; battery and solar reading is unaffected.
 
 ## Repository layout
 
@@ -57,7 +94,8 @@ version.txt             Semver string read by ESP-IDF into PROJECT_VER
 components/
   board/Board.hpp       Per-board pins and hardware facts (selected by Kconfig)
   display/              LVGL display stack: DisplayContext, Theme, screens, drivers
-docs/                   Board schematics
+docs/                   Board schematics, getting-started guide
+tools/node-red/         Node-RED flow that turns the water reading into a Venus OS tank
 
 framework/              Embedded-framework git submodule
   components/           Framework components (auth, OTA, Wi-Fi, HTTP, …)
@@ -69,6 +107,12 @@ main/                   Application code
   LoggingConfig          Per-tag log level setup
   app/
     TemperatureHandler   GET /app/api/temperature
+    StatusHandler        GET /app/api/status
+    CalibrateHandler     POST /app/api/calibrate
+    VenusConfigHandler   GET/POST /app/api/venus/config
+    VenusMqttClient      Venus OS MQTT: battery/solar subscribe, water publish
+    WaterLevelSensor     4–20 mA ADC input, calibration, filtering
+    ImuSensor            QMI8658 tilt / level
   app_files/
     AppFileTable         Embedded file registry
     files/               Web UI assets (HTML, CSS, JS, favicon)
@@ -145,6 +189,9 @@ display and touch won't work and it may not boot cleanly. Reflash the right buil
 | Method | Path | Description |
 |---|---|---|
 | GET | `/app/api/temperature` | Internal chip temperature in °C |
+| GET | `/app/api/status` | Water, battery and tank-capacity readings for the web UI |
+| POST | `/app/api/calibrate` | Store water calibration points and tank capacity |
+| GET / POST | `/app/api/venus/config` | Venus OS settings (see [Venus OS integration](#venus-os-integration)) |
 
 Framework routes (provisioning, OTA, device info, etc.) are documented in [`framework/docs/api-reference.md`](framework/docs/api-reference.md).
 
