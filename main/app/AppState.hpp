@@ -21,6 +21,13 @@ struct AppState {
     display::WaterData   water   = {};   // updated each loop() once ADC is wired
     display::BatteryData battery = {};   // stub zeros until Venus OS MQTT lands
     display::LevelData   level   = {};   // updated each loop() by ImuSensor::poll()
+
+    // Van attitude derived from level + the mounting setting (LevelConfigHandler).
+    // vehicleValid is false until the IMU has a reading and "front" is set.
+    bool  imuReady     = false;
+    bool  vehicleValid = false;
+    float pitch        = 0.f;    // degrees, + = nose up
+    float roll         = 0.f;    // degrees, + = right side down
 };
 
 } // namespace app

@@ -4,6 +4,7 @@
 #include "AppFileTable.hpp"
 #include "AppState.hpp"
 #include "CalibrateHandler.hpp"
+#include "LevelConfigHandler.hpp"
 #include "StatusHandler.hpp"
 #include "TemperatureHandler.hpp"
 #include "VenusConfigHandler.hpp"
@@ -66,6 +67,7 @@ namespace app {
      StatusHandler       statusHandler_;
      CalibrateHandler    calibrateHandler_;
      VenusConfigHandler  venusConfigHandler_;
+     LevelConfigHandler  levelConfigHandler_;
      VenusMqttClient     venusClient_;
 
      // Loop tick counter — passed to WaterLevelSensor::poll() so it can

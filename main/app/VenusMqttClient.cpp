@@ -83,9 +83,12 @@ void VenusMqttClient::start() {
         esp_read_mac(mac, ESP_MAC_WIFI_STA);
         snprintf(topicWater_,  sizeof(topicWater_),
                  "vanmonitor/%02x%02x%02x/tank/water", mac[3], mac[4], mac[5]);
+        snprintf(topicLevel_,  sizeof(topicLevel_),
+                 "vanmonitor/%02x%02x%02x/level",      mac[3], mac[4], mac[5]);
         snprintf(topicStatus_, sizeof(topicStatus_),
                  "vanmonitor/%02x%02x%02x/status",     mac[3], mac[4], mac[5]);
         log.info("water → %s (%s)", topicWater_, tankPub_ ? "enabled" : "disabled");
+        log.info("level → %s", topicLevel_);
     }
 
     // ── Init esp_mqtt_client ──────────────────────────────────────────────────
@@ -189,6 +192,44 @@ void VenusMqttClient::publishWater(const display::WaterData& water,
     log.debug("water → %s %s", topicWater_, payload);
 }
 
+// ── publishLevel ──────────────────────────────────────────────────────────────
+
+void VenusMqttClient::publishLevel(bool valid, float pitch, float roll,
+                                   bool enabled, uint32_t tick) {
+    if (!client_ || !connected_.load() || !enabled || !valid) return;
+    if (topicLevel_[0] == '\0') return;
+
+    pitch = std::clamp(pitch, -90.0f, 90.0f);
+    roll  = std::clamp(roll,  -90.0f, 90.0f);
+
+    // No <cmath> here: its global ::log would clash with the file-scope logger.
+    auto absf = [](float v) { return v < 0.0f ? -v : v; };
+
+    const uint32_t since = tick - lastLevelTick_;
+    const bool due      = levelDue_.load();
+    const bool periodic = since >= LEVEL_PERIOD_TICKS;
+    const bool moved    = since >= LEVEL_MIN_GAP_TICKS &&
+                          (absf(pitch - lastPitch_) >= LEVEL_DELTA_DEG ||
+                           absf(roll  - lastRoll_)  >= LEVEL_DELTA_DEG);
+    if (!due && !periodic && !moved) return;
+
+    char payload[48];
+    int n = snprintf(payload, sizeof(payload),
+                     "{\"pitch\":%.1f,\"roll\":%.1f}", pitch, roll);
+
+    int msgId = esp_mqtt_client_publish(client_, topicLevel_, payload, n, 0, 0);
+    if (msgId < 0) {
+        log.warn("level publish failed");
+        return;   // retry on the next tick
+    }
+
+    levelDue_      = false;
+    lastLevelTick_ = tick;
+    lastPitch_     = pitch;
+    lastRoll_      = roll;
+    log.debug("level → %s %s", topicLevel_, payload);
+}
+
 // ── MQTT event handler ────────────────────────────────────────────────────────
 
 void VenusMqttClient::mqttEventHandler(void* args, esp_event_base_t /*base*/,
@@ -207,6 +248,7 @@ void VenusMqttClient::onEvent(esp_mqtt_event_handle_t event) {
             connected_     = true;
             justConnected_ = true;   // signal loop() to send keepalive immediately
             waterDue_      = true;   // and publishWater() to send a fresh reading
+            levelDue_      = true;   // and publishLevel() likewise
 
             if (topicStatus_[0] != '\0') {
                 esp_mqtt_client_publish(client_, topicStatus_, "online", 0, 1, 1);

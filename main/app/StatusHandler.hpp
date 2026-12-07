@@ -15,6 +15,8 @@ namespace app {
  *     "water":   { "pct", "litres", "rawVolts", "rawAdc", "computedM",
  *                  "calVEmpty", "calVFull", "tankLitres" },
  *     "battery": { "soc", "voltage", "current", "solarW", "loadW" },
+ *     "level":   { "imuReady", "tiltX", "tiltY", "vehicleValid",
+ *                  "pitch", "roll", "calibrating" },
  *     "system":  { "uptimeS", "firmwareVersion" }
  *   }
  *

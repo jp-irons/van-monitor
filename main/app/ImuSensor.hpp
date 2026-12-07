@@ -67,6 +67,19 @@ public:
      */
     void zero();
 
+    /** True once init() succeeded and at least one sample has been taken. */
+    bool hasReading() const { return ready_ && avgCount_ > 0; }
+
+    /**
+     * Dominant-axis mode of the latest poll(): 0 = X, 1 = Y, 2 = Z dominant.
+     * Together with upSign() this tells LevelConfig which physical sensor
+     * directions tiltX / tiltY measure, so it can derive van pitch and roll.
+     */
+    int lastMode() const { return lastMode_; }
+
+    /** +1 if the dominant axis points up (gravity reads positive), else -1. */
+    int upSign() const { return upSign_; }
+
 private:
     // ── QMI8658 register helpers ──────────────────────────────────────────
     esp_err_t writeReg(uint8_t reg, uint8_t val);
@@ -89,6 +102,8 @@ private:
     // ── Sensor state ──────────────────────────────────────────────────────
     i2c_master_dev_handle_t dev_   {nullptr};
     bool                    ready_ {false};
+    int                     lastMode_ {2};
+    int                     upSign_   {1};
 
     // ── Per-orientation tilt offsets (degrees) ────────────────────────────
     // Indexed by dominant-axis mode: 0 = X-dominant, 1 = Y-dominant,

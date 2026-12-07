@@ -185,6 +185,11 @@ void ImuSensor::poll(display::LevelData& out) {
     // (0.0 until zero() has been called for that orientation).
     float tiltX, tiltY;
     int mode = dominantMode(gx, gy, gz, tiltX, tiltY);
+    lastMode_ = mode;
+    {
+        const float dom = (mode == 0) ? gx : (mode == 1) ? gy : gz;
+        upSign_ = (dom >= 0.f) ? 1 : -1;
+    }
 
     // ── Two-point cal: cancel stale pending flags ─────────────────────────
     // If the user drifted into a different orientation between presses, clear

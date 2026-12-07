@@ -23,6 +23,7 @@ namespace app {
 	    , statusHandler_(appState_)
 	    , calibrateHandler_(appState_)
 	    , venusConfigHandler_()
+	    , levelConfigHandler_()
 	    , venusClient_()
 	    , display_() {
 	    log.debug("constructor");
@@ -53,6 +54,8 @@ namespace app {
 	    fw_.addRoute(http::HttpMethod::Post, "/app/api/calibrate",    &calibrateHandler_);
 	    fw_.addRoute(http::HttpMethod::Get,  "/app/api/venus/config", &venusConfigHandler_);
 	    fw_.addRoute(http::HttpMethod::Post, "/app/api/venus/config", &venusConfigHandler_);
+	    fw_.addRoute(http::HttpMethod::Get,  "/app/api/level/config", &levelConfigHandler_);
+	    fw_.addRoute(http::HttpMethod::Post, "/app/api/level/config", &levelConfigHandler_);
 
 	    // ── Configure pull-based OTA ──────────────────────────────────────────
 	    // baseUrl            — GitHub Releases download directory for this repo.
@@ -97,6 +100,9 @@ namespace app {
 
 	    // ── Start the framework (WiFi, server, OTA, …) ────────────────────────
 	    fw_.start();
+
+	    // ── Van-levelling mounting setting (NVS is ready now) ─────────────────
+	    levelConfigHandler_.load();
 
 	    // ── Cache firmware version for system screen ──────────────────────────
 	    const esp_app_desc_t* desc = esp_app_get_description();
@@ -162,6 +168,17 @@ namespace app {
 	    display_.updateBattery(appState_.battery);
 	    imuSensor_.poll(appState_.level);
 	    display_.updateLevel(appState_.level);
+
+	    // Van pitch / roll from the screen-relative tilt + mounting setting.
+	    appState_.imuReady     = imuSensor_.hasReading();
+	    appState_.vehicleValid = appState_.imuReady &&
+	        LevelConfigHandler::toVehicle(imuSensor_.lastMode(), imuSensor_.upSign(),
+	                                      appState_.level.tiltX, appState_.level.tiltY,
+	                                      levelConfigHandler_.front(),
+	                                      appState_.pitch, appState_.roll);
+	    venusClient_.publishLevel(appState_.vehicleValid && !appState_.level.awaitingFlip,
+	                              appState_.pitch, appState_.roll,
+	                              levelConfigHandler_.publishOn(), loopTick_);
 #endif
 
 	    // Push system info to display once per second (every 20 ticks × 50 ms)

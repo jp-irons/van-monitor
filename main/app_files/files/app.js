@@ -4,7 +4,11 @@
     const STATUS_API      = '/app/api/status';
     const CALIBRATE_API   = '/app/api/calibrate';
     const VENUS_CONFIG_API = '/app/api/venus/config';
+    const LEVEL_CONFIG_API = '/app/api/level/config';
     const REFRESH_MS      = 5_000;
+    const REFRESH_FAST_MS = 1_000;   // while the Venus OS tab (live level readout) is open
+
+    let activeTab = 'dashboard';
 
     let refreshTimer = null;
 
@@ -19,7 +23,12 @@
             panels.forEach(p => p.classList.add('hidden'));
             tab.classList.add('active');
             document.getElementById('tab-' + tab.dataset.tab).classList.remove('hidden');
-            if (tab.dataset.tab === 'venus') loadVenusConfig();
+            activeTab = tab.dataset.tab;
+            if (tab.dataset.tab === 'venus') {
+                loadVenusConfig();
+                loadLevelConfig();
+                fetchStatus();
+            }
         });
     });
 
@@ -33,12 +42,14 @@
             const data = await res.json();
             renderDashboard(data);
             renderCalibrate(data);
+            renderLevel(data);
             const ts = 'Updated ' + new Date().toLocaleTimeString();
             setStatusLine('dash-status', ts);
         } catch (e) {
             setStatusLine('dash-status', 'Could not reach device');
         } finally {
-            refreshTimer = setTimeout(fetchStatus, REFRESH_MS);
+            refreshTimer = setTimeout(fetchStatus,
+                activeTab === 'venus' ? REFRESH_FAST_MS : REFRESH_MS);
         }
     }
 
@@ -74,6 +85,30 @@
         if (!capInput.value && typeof w.tankLitres === 'number' && w.tankLitres > 0) {
             capInput.value = w.tankLitres;
         }
+    }
+
+    // ── Level rendering ───────────────────────────────────────────────────────
+
+    function renderLevel(d) {
+        const l = d.level || {};
+        if (!l.imuReady) {
+            setText('level-pitch', '—');
+            setText('level-roll',  'No tilt sensor reading');
+            return;
+        }
+        if (!l.vehicleValid) {
+            setText('level-pitch', '—');
+            setText('level-roll',  'Choose the dot direction above');
+            return;
+        }
+        const pitch = l.pitch, roll = l.roll;
+        setText('level-pitch', signed(pitch) + (pitch > 0.05 ? ' nose up' : pitch < -0.05 ? ' nose down' : ''));
+        setText('level-roll',  signed(roll)  + (roll  > 0.05 ? ' right side low' : roll < -0.05 ? ' left side low' : ''));
+        if (l.calibrating) setStatusLine('level-status', 'Tilt calibration in progress — not publishing');
+    }
+
+    function signed(v) {
+        return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '°';
     }
 
     // ── Calibrate actions ─────────────────────────────────────────────────────
@@ -167,6 +202,50 @@
             btn.disabled = false;
         }
     }
+
+    // ── Level config load / save ──────────────────────────────────────────────
+
+    async function loadLevelConfig() {
+        setStatusLine('level-status', '');
+        try {
+            const res  = await fetch(LEVEL_CONFIG_API);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            document.getElementById('level-front').value = String(data.front ?? 0);
+            document.getElementById('level-pub').checked = data.level_pub ?? true;
+        } catch (e) {
+            setStatusLine('level-status', 'Could not load level settings');
+        }
+    }
+
+    async function saveLevelConfig() {
+        const front    = parseInt(document.getElementById('level-front').value, 10) || 0;
+        const levelPub = document.getElementById('level-pub').checked;
+
+        const btn = document.getElementById('level-save-btn');
+        btn.disabled = true;
+        setStatusLine('level-status', 'Saving…');
+        try {
+            const res  = await fetch(LEVEL_CONFIG_API, {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body:    JSON.stringify({ front, level_pub: levelPub }),
+            });
+            const data = await res.json();
+            if (!res.ok || data.error) {
+                setStatusLine('level-status', 'Error: ' + (data.error || res.status));
+            } else {
+                setStatusLine('level-status', 'Saved ✓');
+                fetchStatus();
+            }
+        } catch (e) {
+            setStatusLine('level-status', 'Could not reach device');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    document.getElementById('level-save-btn').addEventListener('click', saveLevelConfig);
 
     // ── Settings dropdown ─────────────────────────────────────────────────────
 

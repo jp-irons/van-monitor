@@ -48,7 +48,7 @@ common::Result StatusHandler::handle(http::HttpRequest& /*req*/,
     const char* fwVersion = (desc && desc->version[0]) ? desc->version : "unknown";
 
     // ── Build JSON ────────────────────────────────────────────────────────────
-    char body[680];
+    char body[880];
     snprintf(body, sizeof(body),
         "{"
           "\"water\":{"
@@ -69,6 +69,15 @@ common::Result StatusHandler::handle(http::HttpRequest& /*req*/,
             "\"solarYieldKwh\":%.2f,"
             "\"loadW\":%.1f"
           "},"
+          "\"level\":{"
+            "\"imuReady\":%s,"
+            "\"tiltX\":%.1f,"
+            "\"tiltY\":%.1f,"
+            "\"vehicleValid\":%s,"
+            "\"pitch\":%.1f,"
+            "\"roll\":%.1f,"
+            "\"calibrating\":%s"
+          "},"
           "\"system\":{"
             "\"uptimeS\":%lu,"
             "\"firmwareVersion\":\"%s\""
@@ -88,6 +97,13 @@ common::Result StatusHandler::handle(http::HttpRequest& /*req*/,
         state_.battery.solarW,
         state_.battery.solarYieldKwh,
         state_.battery.loadW,
+        state_.imuReady ? "true" : "false",
+        state_.level.tiltX,
+        state_.level.tiltY,
+        state_.vehicleValid ? "true" : "false",
+        state_.pitch,
+        state_.roll,
+        state_.level.awaitingFlip ? "true" : "false",
         (unsigned long)uptimeS,
         fwVersion
     );

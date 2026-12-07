@@ -135,6 +135,40 @@
       <button id="venus-save-btn" class="app-btn app-btn-blue">Save</button>
 
       <p id="venus-status" class="app-status-line"></p>
+
+      <div class="app-section-title mt-6">Van level</div>
+
+      <div class="space-y-3 mb-4">
+        <div>
+          <label class="app-stat-label" for="level-front">When the front of the van goes up, the level dot on the screen moves…</label>
+          <select id="level-front" class="input-field mt-1">
+            <option value="0">Not set</option>
+            <option value="1">Right</option>
+            <option value="2">Left</option>
+            <option value="3">Down</option>
+            <option value="4">Up</option>
+          </select>
+          <p class="app-cal-hint mt-1">Roll is worked out from this. Check it with the reading below: put a block under one front wheel and pitch should go positive.</p>
+        </div>
+        <div>
+          <label class="app-stat-label flex items-center gap-2" for="level-pub">
+            <input id="level-pub" type="checkbox" checked />
+            Publish pitch and roll to Venus OS
+          </label>
+          <p class="app-cal-hint mt-1">Sent to vanmonitor/&lt;id&gt;/level. Takes effect immediately.</p>
+        </div>
+      </div>
+
+      <div class="app-stat-grid">
+        <div class="app-stat-label">Pitch</div>
+        <div class="app-stat-value" id="level-pitch">—</div>
+        <div class="app-stat-label">Roll</div>
+        <div class="app-stat-value" id="level-roll">—</div>
+      </div>
+
+      <button id="level-save-btn" class="app-btn app-btn-blue mt-4">Save</button>
+
+      <p id="level-status" class="app-status-line"></p>
     </div>
 
   </div>

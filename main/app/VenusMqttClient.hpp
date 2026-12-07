@@ -40,6 +40,16 @@ namespace app {
  *   Sent immediately after each (re)connect, every 10 s, and early (at most
  *   once per second) when the level moves by 1 % or more.
  *   Disabled when NVS "venus"/"tank_pub" is 0 (default 1).
+ * Level publish (van pitch / roll):
+ *   publishLevel() sends to vanmonitor/<mac6>/level, QoS 0, not retained:
+ *     {"pitch":1.2,"roll":-0.4}
+ *   Degrees; pitch + = nose up, roll + = right side down.  Sent after each
+ *   (re)connect, every 30 s, and early (at most once per second) when either
+ *   value moves by 0.1° or more.  Enabled/disabled live from the web UI
+ *   (NVS "level"/"level_pub", default on); nothing is sent until the
+ *   mounting ("front") has been set, or while a two-point tilt calibration
+ *   is in progress.
+ *
  *   vanmonitor/<mac6>/status carries "online" (retained, on connect) and
  *   "offline" (retained last will, sent by the broker if the board drops).
  *
@@ -95,6 +105,14 @@ public:
     void publishWater(const display::WaterData& water, uint32_t tankLitres,
                       bool hasReading, uint32_t tick);
 
+    /**
+     * Publish van pitch / roll — call every loop tick.  Rate-limits itself
+     * (see class comment).  No-op when disconnected, when @p enabled is
+     * false, or when @p valid is false.
+     */
+    void publishLevel(bool valid, float pitch, float roll, bool enabled,
+                      uint32_t tick);
+
     /** True when the MQTT connection to the broker is established. */
     bool isConnected() const { return connected_.load(); }
 
@@ -112,6 +130,9 @@ private:
     static constexpr uint32_t    WATER_PERIOD_TICKS  = 200;  // 10 s at 50 ms/tick
     static constexpr uint32_t    WATER_MIN_GAP_TICKS = 20;   // 1 s between early sends
     static constexpr float       WATER_DELTA_PCT     = 1.0f; // early send threshold
+    static constexpr uint32_t    LEVEL_PERIOD_TICKS  = 600;  // 30 s at 50 ms/tick
+    static constexpr uint32_t    LEVEL_MIN_GAP_TICKS = 20;   // 1 s between early sends
+    static constexpr float       LEVEL_DELTA_DEG     = 0.1f; // early send threshold
 
     static void  mqttEventHandler(void* args, esp_event_base_t base,
                                   int32_t eventId, void* eventData);
@@ -126,6 +147,7 @@ private:
     std::atomic<bool>        connected_     {false};
     std::atomic<bool>        justConnected_ {false};
     std::atomic<bool>        waterDue_      {false};  // send water at once after (re)connect
+    std::atomic<bool>        levelDue_      {false};  // send level at once after (re)connect
 
     // ── NVS-persisted config (populated in start()) ───────────────────────
     char     brokerIp_   [64] = {};
@@ -146,6 +168,7 @@ private:
     char topicSolarW2_     [68] = {};  // N/<portal_id>/solarcharger/<solarInst2_>/Yield/Power
     char topicSolarYield2_ [80] = {};  // N/<portal_id>/solarcharger/<solarInst2_>/History/Daily/0/Yield
     char topicWater_       [40] = {};  // vanmonitor/<mac6>/tank/water
+    char topicLevel_       [40] = {};  // vanmonitor/<mac6>/level
     char topicStatus_      [40] = {};  // vanmonitor/<mac6>/status
 
     // ── Latest received values (written by MQTT task, read by main loop) ──
@@ -159,6 +182,9 @@ private:
     uint32_t lastKeepaliveTick_ {0};
     uint32_t lastWaterTick_     {0};
     float    lastWaterPct_      {-100.0f};
+    uint32_t lastLevelTick_     {0};
+    float    lastPitch_         {-1000.0f};
+    float    lastRoll_          {-1000.0f};
     bool     started_           {false};
 };
 

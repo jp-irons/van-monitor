@@ -34,6 +34,7 @@ idf_component_register(
         app/StatusHandler.cpp
         app/CalibrateHandler.cpp
         app/VenusConfigHandler.cpp
+        app/LevelConfigHandler.cpp
         app/VenusMqttClient.cpp
         app/WaterLevelSensor.cpp
         app/ImuSensor.cpp
