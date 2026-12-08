@@ -39,6 +39,7 @@ Pins for each live in `components/board/Board.hpp`.
 - **Venus OS MQTT** — see [Venus OS integration](#venus-os-integration)
   - Reads battery SOC, voltage, current and solar power / daily yield (one or two chargers)
   - Publishes the water level so it appears on the GX as a fresh-water tank
+  - Publishes van pitch and roll, shown on the GX as **Pitch** and **Roll** indicators
 - **OTA pull** — checks GitHub Releases hourly (when enabled in the web UI) and fetches the build for its own board
 - All framework features: Wi-Fi provisioning, mDNS, OTA with rollback, per-device TLS, NVS-backed network store
 
@@ -80,6 +81,44 @@ subscribes to `vanmonitor/+/tank/water` and feeds a Victron *Virtual device* tan
 for 60 s it sets the tank's status to Disconnected. Without the flow the readings are simply
 dropped by the broker; battery and solar reading is unaffected.
 
+### Van level (pitch and roll)
+
+The board also publishes the van's pitch and roll, and a second Node-RED flow shows them on the
+GX as two virtual indicators, **Pitch** and **Roll**, in a switch group called **Van level**.
+Each one shows the angle in degrees without a sign, with a direction label above it:
+**Nose up** / **Nose down** for pitch, **Left up** / **Right up** for roll, or **Level** when the
+angle is within ±0.2°. If no reading arrives for 90 s, or the board's status goes `offline`,
+both are marked *Not connected*.
+
+**Board setting.** On the web UI's **Venus OS** tab, under **Van level**:
+
+| Setting | NVS key | Notes |
+|---|---|---|
+| When the front of the van goes up, the level dot moves… | `front` | Right / left / down / up; 0 = not set. Tilt the board nose-up and pick the way the Dashboard dot moves. Roll is worked out from this, so there is no second setting |
+| Publish van level | `level_pub` | Default on |
+
+These live in NVS namespace `level` and, unlike the settings above, take effect without a
+restart. A live pitch/roll readout under the setting lets you check it with a block under a
+wheel. Nothing is published until the setting is made, or while a tilt calibration is in progress.
+
+| Topic | Payload | When |
+|---|---|---|
+| `vanmonitor/<mac6>/level` | `{"pitch":1.2,"roll":-0.4}` (degrees; + = nose up / right side down) | On connect, every 30 s, and up to 1/s when either angle changes by ≥ 0.1°. QoS 0, not retained |
+
+**GX setup.** Needs Venus OS Large 3.7x or later, whose `node-red-contrib-victron` includes the
+*Virtual Indicator* node (tested on Venus OS 3.86 with node-red-contrib-victron 1.7.29).
+Open `https://<gx>:1881`, then Menu → Import →
+[`tools/node-red/venus-van-level.json`](tools/node-red/venus-van-level.json) → Deploy. It works
+with or without the water tank flow and brings its own broker connection. The flow follows any
+board that publishes to the GX; if more than one board shares a GX, set `BOARD` in its function
+node to the one to follow (its `<mac6>`, e.g. `'79807c'`).
+
+**Where to see it.** The indicators only appear in the new Venus UI (gui-v2): open the
+**Switches** pane with the icon at the top left of the header, on the GX's web page
+(`http://<gx>/`), through VRM Remote Console, or in the VRM app. They do not appear in the
+classic UI, which is what a Raspberry Pi runs on its own screen, nor on the overview page, and
+VRM does not graph them.
+
 ## Repository layout
 
 ```
@@ -95,7 +134,7 @@ components/
   board/Board.hpp       Per-board pins and hardware facts (selected by Kconfig)
   display/              LVGL display stack: DisplayContext, Theme, screens, drivers
 docs/                   Board schematics, getting-started guide
-tools/node-red/         Node-RED flow that turns the water reading into a Venus OS tank
+tools/node-red/         Node-RED flows: water reading → Venus OS tank, pitch/roll → indicators
 
 framework/              Embedded-framework git submodule
   components/           Framework components (auth, OTA, Wi-Fi, HTTP, …)
@@ -110,7 +149,8 @@ main/                   Application code
     StatusHandler        GET /app/api/status
     CalibrateHandler     POST /app/api/calibrate
     VenusConfigHandler   GET/POST /app/api/venus/config
-    VenusMqttClient      Venus OS MQTT: battery/solar subscribe, water publish
+    LevelConfigHandler   GET/POST /app/api/level/config, pitch/roll maths
+    VenusMqttClient      Venus OS MQTT: battery/solar subscribe, water and level publish
     WaterLevelSensor     4–20 mA ADC input, calibration, filtering
     ImuSensor            QMI8658 tilt / level
   app_files/
@@ -189,9 +229,10 @@ display and touch won't work and it may not boot cleanly. Reflash the right buil
 | Method | Path | Description |
 |---|---|---|
 | GET | `/app/api/temperature` | Internal chip temperature in °C |
-| GET | `/app/api/status` | Water, battery and tank-capacity readings for the web UI |
+| GET | `/app/api/status` | Water, battery, tank-capacity and level (tilt, pitch, roll) readings for the web UI |
 | POST | `/app/api/calibrate` | Store water calibration points and tank capacity |
 | GET / POST | `/app/api/venus/config` | Venus OS settings (see [Venus OS integration](#venus-os-integration)) |
+| GET / POST | `/app/api/level/config` | Van level setting: `{"front":0-4,"level_pub":true}` (see [Van level](#van-level-pitch-and-roll)) |
 
 Framework routes (provisioning, OTA, device info, etc.) are documented in [`framework/docs/api-reference.md`](framework/docs/api-reference.md).
 

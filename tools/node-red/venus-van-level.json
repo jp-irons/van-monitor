@@ -1,0 +1,116 @@
+[
+  {
+    "id": "vl_tab",
+    "type": "tab",
+    "label": "Van monitor level",
+    "disabled": false,
+    "info": "Shows the van monitor's pitch and roll as two Victron virtual indicators, Pitch and Roll, in the switch group \"Van level\".\n\nThe board publishes {\"pitch\",\"roll\"} (degrees; + = nose up / right side down) to vanmonitor/<id>/level. Each indicator shows the unsigned angle with a direction label (Nose up / Nose down, Left up / Right up, or Level within 0.2 degrees). If nothing arrives for 90 s, or the board's status goes offline, both are marked Not connected.\n\nTo follow one board only, set BOARD in the function node to its 6-hex-digit id."
+  },
+  {
+    "id": "vl_broker",
+    "type": "mqtt-broker",
+    "name": "Venus local broker (level)",
+    "broker": "localhost",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "closeTopic": "",
+    "willTopic": ""
+  },
+  {
+    "id": "vl_mqtt_in",
+    "type": "mqtt in",
+    "z": "vl_tab",
+    "name": "van-monitor level + status",
+    "topic": "vanmonitor/+/+",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "vl_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 170,
+    "y": 120,
+    "wires": [
+      [
+        "vl_fn"
+      ]
+    ]
+  },
+  {
+    "id": "vl_fn",
+    "type": "function",
+    "z": "vl_tab",
+    "name": "pitch / roll + direction labels + stale check",
+    "func": "// Follow one board only: its 6-hex-digit id from the topic\n// (vanmonitor/<id>/level), or '' to accept any board.\nconst BOARD = '';\nconst STALE_MS = 90000;   // mark Not connected if no reading for 90 s\nconst LEVEL_DEG = 0.2;    // within this, the label reads \"Level\"\nconst LABEL = 'GenericInput/0/Settings/PrimaryLabel';\n\nconst parts = msg.topic.split('/');\nconst id = parts[1];\nif (BOARD && id !== BOARD) return null;\n\nconst markOffline = () => {\n    node.send([{ payload: { Status: 3 } }, { payload: { Status: 3 } }]);\n    node.status({ fill: 'red', shape: 'ring', text: 'not connected' });\n};\n\nif (parts[2] === 'status') {\n    if (msg.payload === 'offline') {\n        clearTimeout(context.get('timer'));\n        markOffline();\n    }\n    return null;\n}\nif (parts[2] !== 'level') return null;\n\nconst p = msg.payload;\nif (!p || typeof p.pitch !== 'number' || typeof p.roll !== 'number') return null;\n\nclearTimeout(context.get('timer'));\ncontext.set('timer', setTimeout(markOffline, STALE_MS));\n\n// pitch + = nose up; roll + = right side down (left up)\nconst dir = (v, pos, neg) => Math.abs(v) < LEVEL_DEG ? 'Level' : (v > 0 ? pos : neg);\nconst pitchLabel = dir(p.pitch, 'Nose up', 'Nose down');\nconst rollLabel  = dir(p.roll,  'Left up', 'Right up');\nconst mag = v => Math.round(Math.abs(v) * 10) / 10;\n\nnode.status({ fill: 'green', shape: 'dot', text: `${pitchLabel} ${mag(p.pitch)}°, ${rollLabel} ${mag(p.roll)}°` });\nreturn [\n    { payload: { Value: mag(p.pitch), Status: 0, [LABEL]: pitchLabel } },\n    { payload: { Value: mag(p.roll),  Status: 0, [LABEL]: rollLabel } }\n];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "clearTimeout(context.get('timer'));",
+    "libs": [],
+    "x": 440,
+    "y": 120,
+    "wires": [
+      [
+        "vl_pitch"
+      ],
+      [
+        "vl_roll"
+      ]
+    ],
+    "outputLabels": [
+      "pitch",
+      "roll"
+    ]
+  },
+  {
+    "id": "vl_pitch",
+    "type": "victron-virtual-indicator",
+    "z": "vl_tab",
+    "name": "",
+    "customname": "Pitch",
+    "group": "Van level",
+    "indicator_type": 1,
+    "unit": "°",
+    "labels": "",
+    "primary_label": "Level",
+    "range_min": "",
+    "range_max": "",
+    "decimals": "1",
+    "show_ui_input": 1,
+    "x": 720,
+    "y": 100,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "vl_roll",
+    "type": "victron-virtual-indicator",
+    "z": "vl_tab",
+    "name": "",
+    "customname": "Roll",
+    "group": "Van level",
+    "indicator_type": 1,
+    "unit": "°",
+    "labels": "",
+    "primary_label": "Level",
+    "range_min": "",
+    "range_max": "",
+    "decimals": "1",
+    "show_ui_input": 1,
+    "x": 720,
+    "y": 140,
+    "wires": [
+      []
+    ]
+  }
+]
